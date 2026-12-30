@@ -1,0 +1,12 @@
+{
+  "appId": "com.alsokhni.vision.pos",
+  "appName": "AlSokhni.Vision POS",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  },
+  "includePlugins": [],
+  "android": {
+    "allowMixedContent": true
+  }
+}
