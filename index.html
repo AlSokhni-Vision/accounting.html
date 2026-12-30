@@ -218,7 +218,7 @@
     }
     .scanner-box video {
       width: 100%;
-      max-height: 190px;
+      max-height: 210px;
       border-radius: 10px;
       background: #000;
       object-fit: cover;
@@ -299,7 +299,7 @@
           <div id="posScannerBox" class="scanner-box">
             <video id="posVideo" playsinline muted></video>
             <div class="row-flex" style="margin-top:8px; justify-content:space-between;">
-              <span id="posScanStatus" style="font-size:12px; color:var(--gold-light);">وجّه الكاميرا نحو الباركود...</span>
+              <span id="posScanStatus" style="font-size:12px; color:var(--gold-light);">وجّه الكاميرا نحو خطوط الباركود...</span>
               <button type="button" class="btn btn-danger" onclick="window.stopScanner()">إيقاف الكاميرا</button>
             </div>
           </div>
@@ -331,7 +331,7 @@
           <h3 style="margin:0 0 8px; font-size:14px; color:var(--gold-light);">↩️ مرتجع أو إلغاء فاتورة سابقة</h3>
           <div class="row-flex">
             <input id="returnInvoiceSeqInput" type="number" min="1" step="1" placeholder="رقم الفاتورة (مثال: 1)" style="flex:1; min-width:120px;" />
-            <input id="returnManagerCardInput" type="password" placeholder="باركود بطاقة المدير (امسح بالكاميرا)" style="flex:1.2; min-width:160px;" />
+            <input id="returnManagerCardInput" type="password" placeholder="باركود بطاقة المدير (يُملأ تلقائياً بالمسح)" style="flex:1.2; min-width:160px;" />
             <button type="button" class="btn btn-soft" onclick="window.toggleScanner('return_mgr')">📷 مسح باركود المدير</button>
             <button type="button" class="btn btn-danger" onclick="window.posReturnInvoice()">↩️ تنفيذ المرتجع</button>
           </div>
@@ -359,7 +359,7 @@
           </div>
           <div class="row-flex" style="margin-bottom:6px;">
             <input id="discountAmountInput" type="number" step="0.01" min="0" placeholder="قيمة الخصم" style="flex:1;" />
-            <input id="managerCardInput" type="password" placeholder="باركود المدير (امسح بالكاميرا)" style="flex:1.2;" />
+            <input id="managerCardInput" type="password" placeholder="باركود المدير (يُملأ تلقائياً بالمسح)" style="flex:1.2;" />
             <button type="button" class="btn btn-soft" onclick="window.toggleScanner('discount_mgr')">📷 باركود المدير</button>
           </div>
           <div id="discountMgrScannerBox" class="scanner-box">
@@ -425,7 +425,7 @@
           امسح باركود بطاقة المدير بالكاميرا للدخول إلى إدارة المحاسبة. (إذا لم يكن هناك أي مدير مسجّل بعد، يفتح القسم تلقائياً لتسجيل أول مدير).
         </p>
         <div class="row-flex">
-          <input id="adminAuthCardInput" type="password" placeholder="باركود بطاقة المدير (امسح بالكاميرا)" style="flex:1;" onkeydown="if(event.key==='Enter') window.unlockAccountingAdmin()" />
+          <input id="adminAuthCardInput" type="password" placeholder="باركود بطاقة المدير (يُملأ تلقائياً بالمسح)" style="flex:1;" onkeydown="if(event.key==='Enter') window.unlockAccountingAdmin()" />
           <button type="button" class="btn btn-soft" onclick="window.toggleScanner('unlock_mgr')">📷 مسح باركود</button>
           <button type="button" class="btn btn-gold" onclick="window.unlockAccountingAdmin()">دخول</button>
         </div>
@@ -542,7 +542,7 @@
         <div class="panel">
           <h3 style="margin:0 0 10px; font-size:14px; color:var(--gold-light);">📦 إدارة المنتجات والباركود (سعر البيع ثابت في الكاشير)</h3>
           <div class="row-flex" style="margin-bottom:8px;">
-            <input id="prodBarcodeInput" type="text" placeholder="الباركود (مثال: 629100001)" style="flex:1; min-width:140px;" />
+            <input id="prodBarcodeInput" type="text" placeholder="الباركود (يُملأ تلقائياً بالمسح)" style="flex:1; min-width:140px;" />
             <input id="prodNameInput" type="text" placeholder="اسم المنتج" style="flex:1.4; min-width:160px;" />
             <input id="prodCostInput" type="number" step="0.01" min="0" placeholder="سعر التكلفة" style="width:120px;" />
             <input id="prodPriceInput" type="number" step="0.01" min="0" placeholder="سعر البيع" style="width:120px;" />
@@ -554,7 +554,7 @@
           <div id="adminScannerBox" class="scanner-box">
             <video id="adminVideo" playsinline muted></video>
             <div class="row-flex" style="margin-top:8px; justify-content:space-between;">
-              <span id="adminScanStatus" style="font-size:12px; color:var(--gold-light);">وجّه الكاميرا نحو الباركود...</span>
+              <span id="adminScanStatus" style="font-size:12px; color:var(--gold-light);">وجّه الكاميرا نحو خطوط الباركود...</span>
               <button type="button" class="btn btn-danger" onclick="window.stopScanner()">إيقاف الكاميرا</button>
             </div>
           </div>
@@ -647,11 +647,11 @@
         <div class="panel">
           <h3 style="margin:0 0 10px; font-size:14px; color:var(--gold-light);">🪪 بطاقات / باركود المدراء (للخصم، المرتجع، وإدارة المحاسبة)</h3>
           <p style="margin:0 0 8px; font-size:11.5px; color:var(--muted);">
-            اضغط «📷 مسح باركود المدير» لقراءة باركود بطاقة المدير مباشرة من الكاميرا دون كتابته يدوياً.
+            اضغط «📷 مسح باركود المدير» لقراءة خطوط الباركود من الكاميرا؛ سيصدر صوت «تيت» ويُوضع الرمز تلقائياً في الخانة.
           </p>
           <div class="row-flex" style="margin-bottom:8px;">
             <input id="mgrNameInput" type="text" placeholder="اسم المدير" style="flex:1; min-width:140px;" />
-            <input id="mgrCardInput" type="password" placeholder="باركود بطاقة المدير (امسح بالكاميرا)" style="flex:1.2; min-width:160px;" />
+            <input id="mgrCardInput" type="password" placeholder="باركود بطاقة المدير (يُملأ تلقائياً بالمسح)" style="flex:1.2; min-width:160px;" />
             <button type="button" class="btn btn-soft" onclick="window.toggleScanner('add_mgr')">📷 مسح باركود المدير</button>
             <button type="button" class="btn btn-gold" onclick="window.addManager()">➕ إضافة مدير</button>
           </div>
@@ -683,6 +683,7 @@
       getFirestore, collection, doc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
       runTransaction
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    import { BrowserMultiFormatReader } from "https://esm.sh/@zxing/browser@0.1.5";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBs79MKDzfM3RlNPO5gHzpoFIyjWsoAyOE",
@@ -730,8 +731,34 @@
       activeManagerName: ""
     };
 
-    let scannerStream = null;
-    let scannerRaf = null;
+    let zxingReader = null;
+    let zxingControls = null;
+    let fallbackStream = null;
+    let fallbackRaf = null;
+    let scanLocked = false;
+    let audioCtx = null;
+
+    function playScanBeep() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(1650, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.14);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.15);
+      } catch (_) {}
+    }
 
     function fmt(n) {
       return (Number(n) || 0).toFixed(2);
@@ -875,7 +902,7 @@
         String(p.name || "").trim().toLowerCase().includes(q)
       );
       if (!prod) {
-        showAlert("posAlert", "لم يتم العثور على منتج مطابق.");
+        showAlert("posAlert", `لم يتم العثور على منتج مطابق للباركود (${input.value}).`);
         return;
       }
       addProductToCart(prod);
@@ -1539,11 +1566,16 @@
     };
 
     window.stopScanner = function () {
-      if (scannerRaf) cancelAnimationFrame(scannerRaf);
-      scannerRaf = null;
-      if (scannerStream) {
-        scannerStream.getTracks().forEach(t => t.stop());
-        scannerStream = null;
+      scanLocked = false;
+      if (fallbackRaf) cancelAnimationFrame(fallbackRaf);
+      fallbackRaf = null;
+      if (zxingControls) {
+        try { zxingControls.stop(); } catch (_) {}
+        zxingControls = null;
+      }
+      if (fallbackStream) {
+        try { fallbackStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+        fallbackStream = null;
       }
       Object.values(SCANNER_CONFIG).forEach(cfg => {
         const box = document.getElementById(cfg.box);
@@ -1552,21 +1584,26 @@
     };
 
     function handleScannedCode(mode, codeVal) {
+      if (scanLocked) return;
+      scanLocked = true;
+      playScanBeep();
+      window.stopScanner();
+
       if (mode === "pos") {
         document.getElementById("barcodeSearchInput").value = codeVal;
         window.scanOrAddByInput();
       } else if (mode === "admin") {
         document.getElementById("prodBarcodeInput").value = codeVal;
-        document.getElementById(SCANNER_CONFIG.admin.status).textContent = `تم التقاط الباركود: ${codeVal}`;
+        showAlert("adminAlert", `تمت قراءة الباركود ووضعه في الخانة: ${codeVal}`, true);
       } else if (mode === "add_mgr") {
         document.getElementById("mgrCardInput").value = codeVal;
-        document.getElementById(SCANNER_CONFIG.add_mgr.status).textContent = "تم قراءة باركود بطاقة المدير بنجاح.";
+        showAlert("adminAlert", "تمت قراءة باركود بطاقة المدير ووضعه في الخانة بنجاح.", true);
       } else if (mode === "discount_mgr") {
         document.getElementById("managerCardInput").value = codeVal;
         window.applyManagerDiscount();
       } else if (mode === "return_mgr") {
         document.getElementById("returnManagerCardInput").value = codeVal;
-        document.getElementById(SCANNER_CONFIG.return_mgr.status).textContent = "تم قراءة باركود المدير، اضغط تنفيذ المرتجع.";
+        showAlert("posAlert", "تمت قراءة باركود بطاقة المدير ووضعه في الخانة؛ اضغط «تنفيذ المرتجع».", true);
       } else if (mode === "unlock_mgr") {
         document.getElementById("adminAuthCardInput").value = codeVal;
         window.unlockAccountingAdmin();
@@ -1583,37 +1620,57 @@
       document.getElementById(cfg.box).style.display = "block";
       const video = document.getElementById(cfg.video);
       const statusEl = document.getElementById(cfg.status);
+      statusEl.textContent = "جاري تشغيل الكاميرا وقراءة خطوط الباركود...";
 
       try {
-        scannerStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } }
-        });
-        video.srcObject = scannerStream;
-        await video.play();
-
-        if ("BarcodeDetector" in window) {
-          const detector = new window.BarcodeDetector();
-          const tick = async () => {
-            if (!scannerStream) return;
-            try {
-              const codes = await detector.detect(video);
-              if (codes && codes.length > 0) {
-                const codeVal = (codes[0].rawValue || "").trim();
-                if (codeVal) {
-                  window.stopScanner();
-                  handleScannedCode(mode, codeVal);
-                  return;
-                }
-              }
-            } catch (_) {}
-            scannerRaf = requestAnimationFrame(tick);
-          };
-          scannerRaf = requestAnimationFrame(tick);
-        } else {
-          statusEl.textContent = "الكاميرا تعمل — إذا لم يلتقط الجهاز الباركود تلقائياً يمكنك إدخاله يدوياً.";
+        if (!zxingReader) {
+          zxingReader = new BrowserMultiFormatReader();
         }
+        zxingControls = await zxingReader.decodeFromConstraints(
+          { video: { facingMode: { ideal: "environment" } } },
+          video,
+          (result) => {
+            if (result && !scanLocked) {
+              const codeVal = String(result.getText() || "").trim();
+              if (codeVal) {
+                handleScannedCode(mode, codeVal);
+              }
+            }
+          }
+        );
+        statusEl.textContent = "وجّه الكاميرا نحو خطوط الباركود (سيصدر صوت «تيت» عند القراءة)...";
       } catch (err) {
-        statusEl.textContent = "تعذر تشغيل الكاميرا، تأكد من منح صلاحية الكاميرا.";
+        try {
+          fallbackStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" } }
+          });
+          video.srcObject = fallbackStream;
+          await video.play();
+
+          if ("BarcodeDetector" in window) {
+            const detector = new window.BarcodeDetector();
+            const tick = async () => {
+              if (!fallbackStream || scanLocked) return;
+              try {
+                const codes = await detector.detect(video);
+                if (codes && codes.length > 0) {
+                  const codeVal = String(codes[0].rawValue || "").trim();
+                  if (codeVal) {
+                    handleScannedCode(mode, codeVal);
+                    return;
+                  }
+                }
+              } catch (_) {}
+              fallbackRaf = requestAnimationFrame(tick);
+            };
+            fallbackRaf = requestAnimationFrame(tick);
+            statusEl.textContent = "وجّه الكاميرا نحو خطوط الباركود...";
+          } else {
+            statusEl.textContent = "الكاميرا تعمل — تأكد من إضاءة جيدة وتقريب أو إبعاد الباركود قليلاً للتركيز.";
+          }
+        } catch (camErr) {
+          statusEl.textContent = "تعذر تشغيل الكاميرا، تأكد من فتح الموقع عبر HTTPS ومنح صلاحية الكاميرا.";
+        }
       }
     };
 
