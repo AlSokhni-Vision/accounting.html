@@ -29,6 +29,9 @@ jobs:
 
       - name: Initialize Android project if missing
         run: |
+          if [ ! -f "index.html" ] && [ -f "accounting.html" ]; then
+            cp accounting.html index.html
+          fi
           if [ ! -d "android" ]; then
             npx cap add android
           else
