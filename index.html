@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AlSokhni.Vision — المحاسبة والكاشير</title>
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="apple-touch-icon" href="./logo.png" />
   <style>
     :root {
       --bg: #060b14;
@@ -280,7 +282,7 @@
 
     <header class="topbar">
       <div class="brand-row">
-        <img src="./logo.jpg" alt="AlSokhni.Vision" onerror="this.style.display='none'" />
+        <img src="./logo.png" alt="AlSokhni.Vision" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='./logo.jpg';}else{this.style.display='none';}" />
         <div>
           <div style="font-weight:900; font-size:15px; color:var(--gold-light);">AlSokhni.Vision — المحاسبة والكاشير</div>
           <div style="font-size:11.5px; color:var(--muted);">نظام محاسبة متكامل بالوضع العرضي (Firebase Firestore)</div>
@@ -510,4 +512,1068 @@
             <div class="stats-grid" style="margin-bottom:0;">
               <div class="stat-card" style="background:var(--card);">
                 <div class="stat-label">مبيعات اليوم</div>
-                <
+                <div id="statTodaySales" class="stat-val">0.00</div>
+              </div>
+              <div class="stat-card" style="background:var(--card);">
+                <div class="stat-label">نقداً اليوم</div>
+                <div id="statTodayCash" class="stat-val">0.00</div>
+              </div>
+              <div class="stat-card" style="background:var(--card);">
+                <div class="stat-label">إلكتروني اليوم</div>
+                <div id="statTodayElectronic" class="stat-val">0.00</div>
+              </div>
+              <div class="stat-card" style="background:var(--card);">
+                <div class="stat-label">مرتجعات / ملغيات اليوم</div>
+                <div id="statTodayReturns" class="stat-val" style="color:#fca5a5;">0.00</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- إدارة المنتجات والباركود -->
+        <div class="panel">
+          <h3 style="margin:0 0 10px; font-size:14px; color:var(--gold-light);">📦 إدارة المنتجات والباركود (سعر البيع ثابت في الكاشير)</h3>
+          <div class="row-flex" style="margin-bottom:8px;">
+            <input id="prodBarcodeInput" type="text" placeholder="الباركود (مثال: 629100001)" style="flex:1; min-width:140px;" />
+            <input id="prodNameInput" type="text" placeholder="اسم المنتج" style="flex:1.4; min-width:160px;" />
+            <input id="prodCostInput" type="number" step="0.01" min="0" placeholder="سعر التكلفة" style="width:120px;" />
+            <input id="prodPriceInput" type="number" step="0.01" min="0" placeholder="سعر البيع" style="width:120px;" />
+            <input id="prodStockInput" type="number" step="1" min="0" placeholder="الكمية" style="width:100px;" />
+            <button type="button" class="btn btn-gold" onclick="window.saveProduct()">💾 حفظ المنتج</button>
+            <button type="button" class="btn btn-soft" onclick="window.toggleScanner('admin')">📷 مسح باركود</button>
+          </div>
+
+          <div id="adminScannerBox" class="scanner-box">
+            <video id="adminVideo" playsinline muted></video>
+            <div class="row-flex" style="margin-top:8px; justify-content:space-between;">
+              <span id="adminScanStatus" style="font-size:12px; color:var(--gold-light);">وجّه الكاميرا نحو الباركود...</span>
+              <button type="button" class="btn btn-danger" onclick="window.stopScanner()">إيقاف الكاميرا</button>
+            </div>
+          </div>
+
+          <div id="adminAlert" class="alert-box"></div>
+
+          <div style="overflow-x:auto; margin-top:10px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>الباركود</th>
+                  <th>المنتج</th>
+                  <th>التكلفة</th>
+                  <th>سعر البيع</th>
+                  <th>المخزون</th>
+                  <th>إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="productsTableBody">
+                <tr><td colspan="6" style="color:var(--muted); text-align:center;">جاري التحميل...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- المشتريات والمصاريف التشغيلية -->
+        <div class="grid-pos">
+          <div class="panel">
+            <h3 style="margin:0 0 10px; font-size:14px; color:var(--gold-light);">🛒 تسجيل فاتورة مشتريات</h3>
+            <div class="row-flex" style="margin-bottom:8px;">
+              <input id="purchSupplierInput" type="text" placeholder="اسم المورد / البيان" style="flex:1; min-width:140px;" />
+              <input id="purchAmountInput" type="number" step="0.01" min="0.01" placeholder="المبلغ" style="width:110px;" />
+              <select id="purchCurrencySelect">
+                <option value="BASE">أساسية</option>
+                <option value="ALT">إضافية</option>
+              </select>
+              <button type="button" class="btn btn-gold" onclick="window.addPurchase()">➕ إضافة</button>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr><th>البيان</th><th>المبلغ</th><th>موحد</th><th>حذف</th></tr>
+                </thead>
+                <tbody id="purchasesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3 style="margin:0 0 10px; font-size:14px; color:var(--gold-light);">💸 تسجيل مصروف تشغيلي</h3>
+            <div class="row-flex" style="margin-bottom:8px;">
+              <input id="expTitleInput" type="text" placeholder="نوع المصروف (إيجار، كهرباء...)" style="flex:1; min-width:140px;" />
+              <input id="expAmountInput" type="number" step="0.01" min="0.01" placeholder="المبلغ" style="width:110px;" />
+              <select id="expCurrencySelect">
+                <option value="BASE">أساسية</option>
+                <option value="ALT">إضافية</option>
+              </select>
+              <button type="button" class="btn btn-gold" onclick="window.addExpense()">➕ إضافة</button>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr><th>المصروف</th><th>المبلغ</th><th>موحد</th><th>حذف</th></tr>
+                </thead>
+                <tbody id="expensesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- سجل الفواتير والمرتجعات -->
+        <div class="panel">
+          <h3 style="margin:0 0 10px; font-size:14px; color:var(--gold-light);">🧾 سجل الفواتير والمرتجعات</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>التاريخ</th>
+                  <th>العناصر</th>
+                  <th>الدفع</th>
+                  <th>الصافي</th>
+                  <th>الحالة</th>
+                  <th>إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="invoicesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- إدارة بطاقات / رموز المدراء -->
+        <div class="panel">
+          <h3 style="margin:0 0 10px; font-size:14px; color:var(--gold-light);">🪪 بطاقات / رموز المدراء (للخصم، المرتجع، وإدارة المحاسبة)</h3>
+          <div class="row-flex" style="margin-bottom:8px;">
+            <input id="mgrNameInput" type="text" placeholder="اسم المدير" style="flex:1; min-width:140px;" />
+            <input id="mgrCardInput" type="text" placeholder="رمز / بطاقة المدير" style="flex:1; min-width:140px;" />
+            <button type="button" class="btn btn-gold" onclick="window.addManager()">➕ إضافة مدير</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr><th>الاسم</th><th>الرمز / البطاقة</th><th>حذف</th></tr>
+              </thead>
+              <tbody id="managersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="printSheet"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import {
+      getFirestore, collection, doc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
+      runTransaction
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBs79MKDzfM3RlNPO5gHzpoFIyjWsoAyOE",
+      authDomain: "alsokhni-vision-6d2eb.firebaseapp.com",
+      projectId: "alsokhni-vision-6d2eb",
+      storageBucket: "alsokhni-vision-6d2eb.firebasestorage.app",
+      messagingSenderId: "406191230218",
+      appId: "1:406191230218:web:7f5c3e492cbc2ca5dafef3",
+      measurementId: "G-H31M856ZCS"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const COL = {
+      products: "accounting_products",
+      invoices: "accounting_invoices",
+      purchases: "accounting_purchases",
+      expenses: "accounting_expenses",
+      closings: "accounting_day_closings",
+      meta: "accounting_meta",
+      managers: "staff_managers"
+    };
+
+    let state = {
+      products: [],
+      invoices: [],
+      purchases: [],
+      expenses: [],
+      closings: [],
+      managers: [],
+      meta: {
+        baseCurrency: "USD",
+        altCurrency: "SYP",
+        fxRate: 1,
+        invoiceSeq: 0
+      },
+      cart: [],
+      discountAmount: 0,
+      discountAuthorizedBy: "",
+      paymentMode: "cash",
+      splitCash: 0,
+      splitElectronic: 0,
+      adminUnlocked: false,
+      activeManagerName: ""
+    };
+
+    let scannerStream = null;
+    let scannerRaf = null;
+
+    function fmt(n) {
+      return (Number(n) || 0).toFixed(2);
+    }
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function currentMonthKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function showAlert(elId, msg, isOk = false) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `alert-box ${isOk ? "alert-ok" : "alert-err"}`;
+    }
+
+    function toBaseAmount(amount, currencyType) {
+      const num = Number(amount) || 0;
+      const rate = Number(state.meta.fxRate) > 0 ? Number(state.meta.fxRate) : 1;
+      return currencyType === "ALT" ? num / rate : num;
+    }
+
+    async function loadAllData() {
+      try {
+        const [pSnap, iSnap, puSnap, eSnap, cSnap, mSnap, mgrSnap] = await Promise.all([
+          getDocs(collection(db, COL.products)),
+          getDocs(collection(db, COL.invoices)),
+          getDocs(collection(db, COL.purchases)),
+          getDocs(collection(db, COL.expenses)),
+          getDocs(collection(db, COL.closings)),
+          getDocs(collection(db, COL.meta)),
+          getDocs(collection(db, COL.managers))
+        ]);
+
+        state.products = pSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        state.invoices = iSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.seq || 0) - (a.seq || 0));
+        state.purchases = puSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        state.expenses = eSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        state.closings = cSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        state.managers = mgrSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        const mainMetaDoc = mSnap.docs.find(d => d.id === "settings");
+        if (mainMetaDoc) {
+          state.meta = { ...state.meta, ...mainMetaDoc.data() };
+        }
+
+        renderCurrencyUI();
+        renderProductsTable();
+        renderPurchasesAndExpenses();
+        renderInvoicesTable();
+        renderManagersTable();
+        renderStats();
+      } catch (err) {
+        console.error(err);
+        showAlert("posAlert", "تعذر تحميل بيانات Firestore: تأكد من تفعيل Firestore وقواعد الوصول (Rules).");
+      }
+    }
+
+    window.switchTab = function (tab) {
+      const posSec = document.getElementById("posSection");
+      const admSec = document.getElementById("adminSection");
+      const tabPos = document.getElementById("tabPosBtn");
+      const tabAdm = document.getElementById("tabAdminBtn");
+
+      if (tab === "admin") {
+        posSec.style.display = "none";
+        admSec.style.display = "block";
+        tabAdm.classList.add("active");
+        tabPos.classList.remove("active");
+        if (state.managers.length === 0 && !state.adminUnlocked) {
+          state.adminUnlocked = true;
+          state.activeManagerName = "مدير أول (تلقائي)";
+        }
+        syncAdminLockUI();
+      } else {
+        admSec.style.display = "none";
+        posSec.style.display = "grid";
+        tabPos.classList.add("active");
+        tabAdm.classList.remove("active");
+      }
+    };
+
+    function syncAdminLockUI() {
+      const lockCard = document.getElementById("adminLockCard");
+      const workspace = document.getElementById("adminWorkspace");
+      const badge = document.getElementById("activeManagerBadge");
+      if (state.adminUnlocked) {
+        lockCard.style.display = "none";
+        workspace.style.display = "block";
+        badge.textContent = `تم التحقق: ${state.activeManagerName || "مدير"}`;
+        renderStats();
+      } else {
+        lockCard.style.display = "block";
+        workspace.style.display = "none";
+      }
+    }
+
+    window.unlockAccountingAdmin = function () {
+      const code = (document.getElementById("adminAuthCardInput").value || "").trim();
+      if (state.managers.length === 0) {
+        state.adminUnlocked = true;
+        state.activeManagerName = "مدير أول";
+        syncAdminLockUI();
+        return;
+      }
+      const found = state.managers.find(m => String(m.card || "").trim() === code);
+      if (!found) {
+        showAlert("adminLockAlert", "رمز / بطاقة المدير غير صحيحة.");
+        return;
+      }
+      state.adminUnlocked = true;
+      state.activeManagerName = found.name || "مدير";
+      document.getElementById("adminAuthCardInput").value = "";
+      syncAdminLockUI();
+    };
+
+    window.lockAccountingAdmin = function () {
+      state.adminUnlocked = false;
+      state.activeManagerName = "";
+      syncAdminLockUI();
+    };
+
+    window.scanOrAddByInput = function () {
+      const input = document.getElementById("barcodeSearchInput");
+      const q = (input.value || "").trim().toLowerCase();
+      if (!q) {
+        showAlert("posAlert", "أدخل الباركود أو اسم المنتج أولاً.");
+        return;
+      }
+      const prod = state.products.find(p =>
+        String(p.barcode || "").trim().toLowerCase() === q ||
+        String(p.name || "").trim().toLowerCase().includes(q)
+      );
+      if (!prod) {
+        showAlert("posAlert", "لم يتم العثور على منتج مطابق.");
+        return;
+      }
+      addProductToCart(prod);
+      input.value = "";
+    };
+
+    function addProductToCart(prod) {
+      const existing = state.cart.find(item => item.id === prod.id);
+      const currentQty = existing ? existing.qty : 0;
+      const stock = Number(prod.stock) || 0;
+      if (currentQty + 1 > stock) {
+        showAlert("posAlert", `المخزون المتاح للمنتج (${prod.name}) هو ${stock} فقط.`);
+        return;
+      }
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        state.cart.push({
+          id: prod.id,
+          barcode: prod.barcode || "",
+          name: prod.name,
+          cost: Number(prod.cost) || 0,
+          price: Number(prod.price) || 0,
+          qty: 1
+        });
+      }
+      document.getElementById("posAlert").className = "alert-box";
+      renderCartAndSummary();
+    }
+
+    window.changeCartQty = function (idx, delta) {
+      const item = state.cart[idx];
+      if (!item) return;
+      const prod = state.products.find(p => p.id === item.id);
+      const maxStock = prod ? (Number(prod.stock) || 0) : item.qty;
+      const nextQty = item.qty + delta;
+      if (nextQty <= 0) {
+        state.cart.splice(idx, 1);
+      } else if (nextQty > maxStock) {
+        showAlert("posAlert", `الحد الأقصى المتاح في المخزون هو ${maxStock}.`);
+        return;
+      } else {
+        item.qty = nextQty;
+      }
+      renderCartAndSummary();
+    };
+
+    window.removeCartItem = function (idx) {
+      state.cart.splice(idx, 1);
+      renderCartAndSummary();
+    };
+
+    window.clearInvoice = function () {
+      state.cart = [];
+      state.discountAmount = 0;
+      state.discountAuthorizedBy = "";
+      state.paymentMode = "cash";
+      state.splitCash = 0;
+      state.splitElectronic = 0;
+      document.getElementById("discountAmountInput").value = "";
+      document.getElementById("managerCardInput").value = "";
+      document.getElementById("splitCashInput").value = "";
+      document.getElementById("splitElectronicInput").value = "";
+      document.getElementById("posAlert").className = "alert-box";
+      window.selectPaymentMode("cash");
+      renderCartAndSummary();
+    };
+
+    function getSubtotal() {
+      return state.cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 0), 0);
+    }
+
+    function getFinalTotal() {
+      const sub = getSubtotal();
+      const disc = Math.min(Number(state.discountAmount) || 0, sub);
+      return Math.max(0, sub - disc);
+    }
+
+    window.applyManagerDiscount = function () {
+      const rawDisc = Number(document.getElementById("discountAmountInput").value) || 0;
+      const sub = getSubtotal();
+      if (rawDisc < 0 || rawDisc > sub) {
+        showAlert("posAlert", "قيمة الخصم غير صالحة أو تتجاوز المجموع الفرعي.");
+        return;
+      }
+      if (rawDisc > 0 && state.managers.length > 0) {
+        const card = (document.getElementById("managerCardInput").value || "").trim();
+        const mgr = state.managers.find(m => String(m.card || "").trim() === card);
+        if (!mgr) {
+          showAlert("posAlert", "يجب إدخال بطاقة / رمز مدير معتمد لاعتماد الخصم.");
+          return;
+        }
+        state.discountAuthorizedBy = mgr.name || "مدير";
+      } else {
+        state.discountAuthorizedBy = state.managers.length === 0 ? "تلقائي" : "";
+      }
+      state.discountAmount = rawDisc;
+      renderCartAndSummary();
+      showAlert("posAlert", `تم اعتماد الخصم: ${fmt(rawDisc)}`, true);
+    };
+
+    window.removeDiscount = function () {
+      state.discountAmount = 0;
+      state.discountAuthorizedBy = "";
+      document.getElementById("discountAmountInput").value = "";
+      document.getElementById("managerCardInput").value = "";
+      renderCartAndSummary();
+    };
+
+    window.selectPaymentMode = function (mode) {
+      state.paymentMode = mode;
+      document.querySelectorAll(".pay-btn").forEach(b => b.classList.remove("active"));
+      if (mode === "cash") document.getElementById("payCashBtn").classList.add("active");
+      if (mode === "electronic") document.getElementById("payElectronicBtn").classList.add("active");
+      if (mode === "split") document.getElementById("paySplitBtn").classList.add("active");
+
+      const splitBox = document.getElementById("splitPaymentBox");
+      splitBox.style.display = mode === "split" ? "block" : "none";
+      const total = getFinalTotal();
+      if (mode === "split") {
+        state.splitCash = total;
+        state.splitElectronic = 0;
+        document.getElementById("splitCashInput").value = fmt(total);
+        document.getElementById("splitElectronicInput").value = "0.00";
+      }
+      renderCartAndSummary();
+    };
+
+    window.syncSplitFromCash = function () {
+      const total = getFinalTotal();
+      const cash = Math.max(0, Number(document.getElementById("splitCashInput").value) || 0);
+      const elec = Math.max(0, total - cash);
+      state.splitCash = cash;
+      state.splitElectronic = elec;
+      document.getElementById("splitElectronicInput").value = fmt(elec);
+      renderPaymentSummary();
+    };
+
+    window.syncSplitFromElectronic = function () {
+      const total = getFinalTotal();
+      const elec = Math.max(0, Number(document.getElementById("splitElectronicInput").value) || 0);
+      const cash = Math.max(0, total - elec);
+      state.splitElectronic = elec;
+      state.splitCash = cash;
+      document.getElementById("splitCashInput").value = fmt(cash);
+      renderPaymentSummary();
+    };
+
+    function renderPaymentSummary() {
+      const total = getFinalTotal();
+      const el = document.getElementById("paymentBreakdownSummary");
+      if (state.paymentMode === "cash") {
+        el.textContent = `الطريقة: نقدي بالكامل (${fmt(total)})`;
+      } else if (state.paymentMode === "electronic") {
+        el.textContent = `الطريقة: إلكتروني بالكامل (${fmt(total)})`;
+      } else {
+        el.textContent = `تقسيم: نقداً ${fmt(state.splitCash)} + إلكتروني ${fmt(state.splitElectronic)}`;
+      }
+    }
+
+    function renderCartAndSummary() {
+      const tbody = document.getElementById("invoiceItemsBody");
+      if (state.cart.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted); text-align:center;">لا توجد عناصر في الفاتورة حالياً.</td></tr>`;
+      } else {
+        tbody.innerHTML = state.cart.map((item, idx) => `
+          <tr>
+            <td>${item.name}</td>
+            <td>${fmt(item.price)}</td>
+            <td>${item.qty}</td>
+            <td>${fmt(item.price * item.qty)}</td>
+            <td>
+              <button type="button" class="btn btn-soft" onclick="window.changeCartQty(${idx}, 1)">+</button>
+              <button type="button" class="btn btn-soft" onclick="window.changeCartQty(${idx}, -1)">-</button>
+              <button type="button" class="btn btn-danger" onclick="window.removeCartItem(${idx})">×</button>
+            </td>
+          </tr>
+        `).join("");
+      }
+
+      const sub = getSubtotal();
+      const disc = Math.min(Number(state.discountAmount) || 0, sub);
+      const finalTot = Math.max(0, sub - disc);
+
+      document.getElementById("subTotalVal").textContent = fmt(sub);
+      document.getElementById("discountVal").textContent = fmt(disc);
+      document.getElementById("finalTotalVal").textContent = fmt(finalTot);
+      document.getElementById("discountStatus").textContent =
+        disc > 0 ? `الخصم الحالي: ${fmt(disc)} (معتمد: ${state.discountAuthorizedBy || "مدير"})` : "الخصم الحالي: 0.00";
+
+      if (state.paymentMode === "split") {
+        document.getElementById("splitCashInput").value = fmt(state.splitCash);
+        document.getElementById("splitElectronicInput").value = fmt(state.splitElectronic);
+      }
+      renderPaymentSummary();
+    }
+
+    window.completeInvoice = async function () {
+      if (state.cart.length === 0) {
+        showAlert("posAlert", "أضف منتجاً واحداً على الأقل لإصدار الفاتورة.");
+        return;
+      }
+
+      const sub = getSubtotal();
+      const disc = Math.min(Number(state.discountAmount) || 0, sub);
+      const finalTot = Math.max(0, sub - disc);
+
+      let cashPaid = 0;
+      let electronicPaid = 0;
+      if (state.paymentMode === "cash") {
+        cashPaid = finalTot;
+      } else if (state.paymentMode === "electronic") {
+        electronicPaid = finalTot;
+      } else {
+        cashPaid = Number(state.splitCash) || 0;
+        electronicPaid = Number(state.splitElectronic) || 0;
+        if (Math.abs((cashPaid + electronicPaid) - finalTot) > 0.02) {
+          showAlert("posAlert", "مجموع المبلغ النقدي والإلكتروني يجب أن يساوي الصافي النهائي.");
+          return;
+        }
+      }
+
+      try {
+        const createdInv = await runTransaction(db, async (tx) => {
+          const metaRef = doc(db, COL.meta, "settings");
+          const metaSnap = await tx.get(metaRef);
+          const currentSeq = metaSnap.exists() ? (Number(metaSnap.data().invoiceSeq) || 0) : 0;
+          const nextSeq = currentSeq + 1;
+
+          for (const item of state.cart) {
+            const pRef = doc(db, COL.products, item.id);
+            const pSnap = await tx.get(pRef);
+            if (!pSnap.exists()) throw new Error(`المنتج ${item.name} غير موجود في المخزون.`);
+            const stock = Number(pSnap.data().stock) || 0;
+            if (stock < item.qty) {
+              throw new Error(`المخزون غير كافٍ للمنتج ${item.name} (المتوفر: ${stock}).`);
+            }
+            tx.update(pRef, { stock: stock - item.qty });
+          }
+
+          tx.set(metaRef, { ...state.meta, invoiceSeq: nextSeq }, { merge: true });
+
+          const invRef = doc(collection(db, COL.invoices));
+          const invData = {
+            seq: nextSeq,
+            dateKey: todayKey(),
+            monthKey: currentMonthKey(),
+            createdAt: new Date().toISOString(),
+            items: state.cart.map(i => ({ ...i })),
+            subtotal: sub,
+            discount: disc,
+            discountAuthorizedBy: state.discountAuthorizedBy || "",
+            total: finalTot,
+            paymentMode: state.paymentMode,
+            cashAmount: cashPaid,
+            electronicAmount: electronicPaid,
+            status: "active"
+          };
+          tx.set(invRef, invData);
+          return invData;
+        });
+
+        const box = document.getElementById("lastInvoiceBox");
+        box.style.display = "block";
+        box.innerHTML = `
+          <div><strong style="color:var(--gold-light);">✅ تم إصدار الفاتورة رقم #${createdInv.seq}</strong></div>
+          <div>الصافي النهائي: <strong>${fmt(createdInv.total)}</strong></div>
+          <div>نقداً: ${fmt(createdInv.cashAmount)} | إلكتروني: ${fmt(createdInv.electronicAmount)}</div>
+        `;
+
+        window.clearInvoice();
+        await loadAllData();
+        showAlert("posAlert", `تم حفظ الفاتورة #${createdInv.seq} وخصم المخزون بنجاح.`, true);
+      } catch (err) {
+        console.error(err);
+        showAlert("posAlert", err.message || "حدث خطأ أثناء حفظ الفاتورة.");
+      }
+    };
+
+    async function processReturnBySeq(seqNum, managerCard) {
+      if (!seqNum || seqNum < 1) {
+        showAlert("posAlert", "أدخل رقم فاتورة صحيح.");
+        return;
+      }
+      if (state.managers.length > 0) {
+        const mgr = state.managers.find(m => String(m.card || "").trim() === String(managerCard || "").trim());
+        if (!mgr) {
+          showAlert("posAlert", "بطاقة / رمز المدير مطلوب لتنفيذ المرتجع.");
+          return;
+        }
+      }
+
+      const target = state.invoices.find(inv => Number(inv.seq) === Number(seqNum));
+      if (!target) {
+        showAlert("posAlert", `لم يتم العثور على فاتورة برقم #${seqNum}.`);
+        return;
+      }
+      if (target.status === "returned") {
+        showAlert("posAlert", `الفاتورة #${seqNum} مرتجعة مسبقاً.`);
+        return;
+      }
+
+      await runTransaction(db, async (tx) => {
+        for (const item of (target.items || [])) {
+          if (!item.id) continue;
+          const pRef = doc(db, COL.products, item.id);
+          const pSnap = await tx.get(pRef);
+          if (pSnap.exists()) {
+            const curStock = Number(pSnap.data().stock) || 0;
+            tx.update(pRef, { stock: curStock + (Number(item.qty) || 0) });
+          }
+        }
+        const invRef = doc(db, COL.invoices, target.id);
+        tx.update(invRef, {
+          status: "returned",
+          returnedAt: new Date().toISOString(),
+          returnDateKey: todayKey()
+        });
+      });
+
+      await loadAllData();
+      showAlert("posAlert", `تم تنفيذ مرتجع الفاتورة #${seqNum} وإعادة الكميات للمخزون.`, true);
+    }
+
+    window.posReturnInvoice = async function () {
+      const seq = Number(document.getElementById("returnInvoiceSeqInput").value);
+      const card = document.getElementById("returnManagerCardInput").value;
+      await processReturnBySeq(seq, card);
+      document.getElementById("returnInvoiceSeqInput").value = "";
+      document.getElementById("returnManagerCardInput").value = "";
+    };
+
+    window.adminReturnInvoice = async function (seq) {
+      if (!confirm(`هل أنت متأكد من إرجاع الفاتورة #${seq}؟`)) return;
+      await processReturnBySeq(seq, state.managers[0]?.card || "");
+    };
+
+    window.saveProduct = async function () {
+      const barcode = (document.getElementById("prodBarcodeInput").value || "").trim();
+      const name = (document.getElementById("prodNameInput").value || "").trim();
+      const cost = Number(document.getElementById("prodCostInput").value) || 0;
+      const price = Number(document.getElementById("prodPriceInput").value) || 0;
+      const stock = Math.max(0, parseInt(document.getElementById("prodStockInput").value || "0", 10));
+
+      if (!name || price <= 0) {
+        showAlert("adminAlert", "أدخل اسم المنتج وسعر البيع بشكل صحيح.");
+        return;
+      }
+
+      const docId = barcode || `prod_${Date.now()}`;
+      await setDoc(doc(db, COL.products, docId), {
+        barcode,
+        name,
+        cost,
+        price,
+        stock,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+
+      document.getElementById("prodBarcodeInput").value = "";
+      document.getElementById("prodNameInput").value = "";
+      document.getElementById("prodCostInput").value = "";
+      document.getElementById("prodPriceInput").value = "";
+      document.getElementById("prodStockInput").value = "";
+
+      await loadAllData();
+      showAlert("adminAlert", `تم حفظ المنتج (${name}) بنجاح.`, true);
+    };
+
+    window.deleteProduct = async function (id) {
+      await deleteDoc(doc(db, COL.products, id));
+      await loadAllData();
+    };
+
+    function renderProductsTable() {
+      const body = document.getElementById("productsTableBody");
+      if (!state.products.length) {
+        body.innerHTML = `<tr><td colspan="6" style="color:var(--muted); text-align:center;">لا توجد منتجات مسجلة بعد.</td></tr>`;
+        return;
+      }
+      body.innerHTML = state.products.map(p => `
+        <tr>
+          <td>${p.barcode || "-"}</td>
+          <td>${p.name}</td>
+          <td>${fmt(p.cost)}</td>
+          <td>${fmt(p.price)}</td>
+          <td>${p.stock ?? 0}</td>
+          <td><button type="button" class="btn btn-danger" onclick="window.deleteProduct('${p.id}')">حذف</button></td>
+        </tr>
+      `).join("");
+    }
+
+    window.addPurchase = async function () {
+      const supplier = (document.getElementById("purchSupplierInput").value || "").trim();
+      const amount = Number(document.getElementById("purchAmountInput").value) || 0;
+      const currencyType = document.getElementById("purchCurrencySelect").value;
+      if (!supplier || amount <= 0) return;
+
+      await addDoc(collection(db, COL.purchases), {
+        supplier,
+        amount,
+        currencyType,
+        baseAmount: toBaseAmount(amount, currencyType),
+        monthKey: currentMonthKey(),
+        createdAt: new Date().toISOString()
+      });
+      document.getElementById("purchSupplierInput").value = "";
+      document.getElementById("purchAmountInput").value = "";
+      await loadAllData();
+    };
+
+    window.deletePurchase = async function (id) {
+      await deleteDoc(doc(db, COL.purchases, id));
+      await loadAllData();
+    };
+
+    window.addExpense = async function () {
+      const title = (document.getElementById("expTitleInput").value || "").trim();
+      const amount = Number(document.getElementById("expAmountInput").value) || 0;
+      const currencyType = document.getElementById("expCurrencySelect").value;
+      if (!title || amount <= 0) return;
+
+      await addDoc(collection(db, COL.expenses), {
+        title,
+        amount,
+        currencyType,
+        baseAmount: toBaseAmount(amount, currencyType),
+        monthKey: currentMonthKey(),
+        createdAt: new Date().toISOString()
+      });
+      document.getElementById("expTitleInput").value = "";
+      document.getElementById("expAmountInput").value = "";
+      await loadAllData();
+    };
+
+    window.deleteExpense = async function (id) {
+      await deleteDoc(doc(db, COL.expenses, id));
+      await loadAllData();
+    };
+
+    function renderPurchasesAndExpenses() {
+      const pBody = document.getElementById("purchasesTableBody");
+      pBody.innerHTML = state.purchases.map(p => `
+        <tr>
+          <td>${p.supplier}</td>
+          <td>${fmt(p.amount)}</td>
+          <td>${fmt(p.baseAmount ?? toBaseAmount(p.amount, p.currencyType))}</td>
+          <td><button type="button" class="btn btn-danger" onclick="window.deletePurchase('${p.id}')">×</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="4" style="color:var(--muted); text-align:center;">لا توجد مشتريات.</td></tr>`;
+
+      const eBody = document.getElementById("expensesTableBody");
+      eBody.innerHTML = state.expenses.map(e => `
+        <tr>
+          <td>${e.title}</td>
+          <td>${fmt(e.amount)}</td>
+          <td>${fmt(e.baseAmount ?? toBaseAmount(e.amount, e.currencyType))}</td>
+          <td><button type="button" class="btn btn-danger" onclick="window.deleteExpense('${e.id}')">×</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="4" style="color:var(--muted); text-align:center;">لا توجد مصاريف.</td></tr>`;
+    }
+
+    function renderInvoicesTable() {
+      const body = document.getElementById("invoicesTableBody");
+      body.innerHTML = state.invoices.map(inv => {
+        const itemsText = (inv.items || []).map(i => `${i.name} (${i.qty})`).join("، ");
+        const isRet = inv.status === "returned";
+        return `
+          <tr>
+            <td>#${inv.seq}</td>
+            <td>${(inv.createdAt || "").slice(0, 16).replace("T", " ")}</td>
+            <td class="inv-items-list">${itemsText}</td>
+            <td>نقداً ${fmt(inv.cashAmount)} / إلكتروني ${fmt(inv.electronicAmount)}</td>
+            <td>${fmt(inv.total)}</td>
+            <td><span class="${isRet ? "badge-void" : "badge-active"}">${isRet ? "مرتجع" : "معتمدة"}</span></td>
+            <td>
+              ${!isRet ? `<button type="button" class="btn btn-danger" onclick="window.adminReturnInvoice(${inv.seq})">مرتجع</button>` : "-"}
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="7" style="color:var(--muted); text-align:center;">لا توجد فواتير بعد.</td></tr>`;
+    }
+
+    window.addManager = async function () {
+      const name = (document.getElementById("mgrNameInput").value || "").trim();
+      const card = (document.getElementById("mgrCardInput").value || "").trim();
+      if (!name || !card) return;
+      await addDoc(collection(db, COL.managers), { name, card });
+      document.getElementById("mgrNameInput").value = "";
+      document.getElementById("mgrCardInput").value = "";
+      await loadAllData();
+    };
+
+    window.deleteManager = async function (id) {
+      await deleteDoc(doc(db, COL.managers, id));
+      await loadAllData();
+    };
+
+    function renderManagersTable() {
+      const body = document.getElementById("managersTableBody");
+      body.innerHTML = state.managers.map(m => `
+        <tr>
+          <td>${m.name}</td>
+          <td>••••</td>
+          <td><button type="button" class="btn btn-danger" onclick="window.deleteManager('${m.id}')">حذف</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="3" style="color:var(--muted); text-align:center;">لا يوجد مدراء مسجلون (الدخول مفتوح لتسجيل أول مدير).</td></tr>`;
+    }
+
+    window.saveCurrencySettings = async function () {
+      const baseCurrency = (document.getElementById("baseCurrencyInput").value || "USD").trim();
+      const altCurrency = (document.getElementById("altCurrencyInput").value || "SYP").trim();
+      const fxRate = Math.max(0.0001, Number(document.getElementById("fxRateInput").value) || 1);
+
+      state.meta = { ...state.meta, baseCurrency, altCurrency, fxRate };
+      await setDoc(doc(db, COL.meta, "settings"), state.meta, { merge: true });
+      renderCurrencyUI();
+      renderStats();
+      showAlert("adminAlert", "تم حفظ إعدادات العملات والصرف.", true);
+    };
+
+    function renderCurrencyUI() {
+      document.getElementById("baseCurrencyInput").value = state.meta.baseCurrency || "USD";
+      document.getElementById("altCurrencyInput").value = state.meta.altCurrency || "SYP";
+      document.getElementById("fxRateInput").value = state.meta.fxRate || 1;
+      document.getElementById("currencySummaryLine").textContent =
+        `العملة الأساسية: ${state.meta.baseCurrency || "USD"} | التحويل: 1 ${state.meta.baseCurrency || "USD"} = ${state.meta.fxRate || 1} ${state.meta.altCurrency || "SYP"}`;
+    }
+
+    function renderStats() {
+      const mKey = currentMonthKey();
+      const tKey = todayKey();
+
+      const monthActiveInvoices = state.invoices.filter(i => i.monthKey === mKey && i.status !== "returned");
+      const monthSales = monthActiveInvoices.reduce((s, i) => s + (Number(i.total) || 0), 0);
+      const monthQty = monthActiveInvoices.reduce((s, i) =>
+        s + (i.items || []).reduce((q, it) => q + (Number(it.qty) || 0), 0), 0);
+
+      const purchasesTotal = state.purchases.reduce((s, p) => s + (Number(p.baseAmount ?? toBaseAmount(p.amount, p.currencyType)) || 0), 0);
+      const expensesTotal = state.expenses.reduce((s, e) => s + (Number(e.baseAmount ?? toBaseAmount(e.amount, e.currencyType)) || 0), 0);
+      const returnedTotal = state.invoices.filter(i => i.status === "returned").reduce((s, i) => s + (Number(i.total) || 0), 0);
+
+      const cogs = monthActiveInvoices.reduce((s, inv) =>
+        s + (inv.items || []).reduce((c, it) => c + (Number(it.cost) || 0) * (Number(it.qty) || 0), 0), 0);
+      const netProfit = monthSales - cogs - expensesTotal;
+
+      document.getElementById("statMonthSales").textContent = fmt(monthSales);
+      document.getElementById("statMonthQty").textContent = monthQty;
+      document.getElementById("statPurchasesTotal").textContent = fmt(purchasesTotal);
+      document.getElementById("statExpensesTotal").textContent = fmt(expensesTotal);
+      document.getElementById("statReturnedTotal").textContent = fmt(returnedTotal);
+      document.getElementById("statTotalInflow").textContent = fmt(monthSales);
+      document.getElementById("statNetProfit").textContent = fmt(netProfit);
+
+      const todayActive = state.invoices.filter(i => i.dateKey === tKey && i.status !== "returned");
+      const todaySales = todayActive.reduce((s, i) => s + (Number(i.total) || 0), 0);
+      const todayCash = todayActive.reduce((s, i) => s + (Number(i.cashAmount) || 0), 0);
+      const todayElec = todayActive.reduce((s, i) => s + (Number(i.electronicAmount) || 0), 0);
+      const todayReturns = state.invoices.filter(i => (i.returnDateKey === tKey || (i.status === "returned" && i.dateKey === tKey)))
+        .reduce((s, i) => s + (Number(i.total) || 0), 0);
+
+      document.getElementById("statTodaySales").textContent = fmt(todaySales);
+      document.getElementById("statTodayCash").textContent = fmt(todayCash);
+      document.getElementById("statTodayElectronic").textContent = fmt(todayElec);
+      document.getElementById("statTodayReturns").textContent = fmt(todayReturns);
+
+      const closedToday = state.closings.some(c => c.dateKey === tKey);
+      const dayBadge = document.getElementById("dayClosingBadge");
+      dayBadge.textContent = closedToday ? "اليوم مغلق" : "اليوم مفتوح";
+      dayBadge.className = closedToday ? "badge-void" : "badge-active";
+    }
+
+    window.closeCurrentDay = async function () {
+      const tKey = todayKey();
+      await setDoc(doc(db, COL.closings, tKey), {
+        dateKey: tKey,
+        closedAt: new Date().toISOString(),
+        closedBy: state.activeManagerName || "مدير"
+      }, { merge: true });
+      await loadAllData();
+      showAlert("adminAlert", `تم إغلاق اليوم ${tKey} بنجاح.`, true);
+    };
+
+    window.exportInvoicesCSV = function () {
+      const rows = [["Seq", "Date", "Total", "Cash", "Electronic", "Status"]];
+      state.invoices.forEach(i => rows.push([i.seq, i.createdAt, i.total, i.cashAmount, i.electronicAmount, i.status]));
+      const csv = "﻿" + rows.map(r => r.join(",")).join("
+");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `alsokhni-invoices-${todayKey()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    window.exportBackupJSON = function () {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        products: state.products,
+        invoices: state.invoices,
+        purchases: state.purchases,
+        expenses: state.expenses,
+        managers: state.managers,
+        meta: state.meta
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `alsokhni-backup-${todayKey()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    window.restoreBackupJSON = async function (event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      const data = JSON.parse(text);
+      for (const p of (data.products || [])) {
+        await setDoc(doc(db, COL.products, p.id || `p_${Date.now()}_${Math.random()}`), p, { merge: true });
+      }
+      for (const inv of (data.invoices || [])) {
+        await setDoc(doc(db, COL.invoices, inv.id || `inv_${Date.now()}_${Math.random()}`), inv, { merge: true });
+      }
+      await loadAllData();
+      showAlert("adminAlert", "تمت استعادة النسخة الاحتياطية بنجاح.", true);
+    };
+
+    window.printMonthlyStatement = function () {
+      const mVal = document.getElementById("monthlyStatementInput").value || currentMonthKey();
+      const list = state.invoices.filter(i => i.monthKey === mVal && i.status !== "returned");
+      const sum = list.reduce((s, i) => s + (Number(i.total) || 0), 0);
+      const sheet = document.getElementById("printSheet");
+      sheet.innerHTML = `
+        <h2>AlSokhni.Vision — كشف حساب شهري (${mVal})</h2>
+        <p>عدد الفواتير المعتمدة: ${list.length} | إجمالي المبيعات: ${fmt(sum)}</p>
+        <table border="1" cellspacing="0" cellpadding="6" style="width:100%; border-collapse:collapse;">
+          <thead><tr><th>#</th><th>التاريخ</th><th>نقداً</th><th>إلكتروني</th><th>الصافي</th></tr></thead>
+          <tbody>
+            ${list.map(i => `<tr><td>#${i.seq}</td><td>${(i.createdAt || "").slice(0, 10)}</td><td>${fmt(i.cashAmount)}</td><td>${fmt(i.electronicAmount)}</td><td>${fmt(i.total)}</td></tr>`).join("")}
+          </tbody>
+        </table>
+      `;
+      window.print();
+    };
+
+    window.stopScanner = function () {
+      if (scannerRaf) cancelAnimationFrame(scannerRaf);
+      scannerRaf = null;
+      if (scannerStream) {
+        scannerStream.getTracks().forEach(t => t.stop());
+        scannerStream = null;
+      }
+      document.getElementById("posScannerBox").style.display = "none";
+      document.getElementById("adminScannerBox").style.display = "none";
+    };
+
+    window.toggleScanner = async function (mode) {
+      const isOpen = mode === "pos"
+        ? document.getElementById("posScannerBox").style.display === "block"
+        : document.getElementById("adminScannerBox").style.display === "block";
+      window.stopScanner();
+      if (isOpen) return;
+
+      const boxId = mode === "pos" ? "posScannerBox" : "adminScannerBox";
+      const videoId = mode === "pos" ? "posVideo" : "adminVideo";
+      const statusId = mode === "pos" ? "posScanStatus" : "adminScanStatus";
+
+      document.getElementById(boxId).style.display = "block";
+      const video = document.getElementById(videoId);
+
+      try {
+        scannerStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } }
+        });
+        video.srcObject = scannerStream;
+        await video.play();
+
+        if ("BarcodeDetector" in window) {
+          const detector = new window.BarcodeDetector();
+          const tick = async () => {
+            if (!scannerStream) return;
+            try {
+              const codes = await detector.detect(video);
+              if (codes && codes.length > 0) {
+                const codeVal = (codes[0].rawValue || "").trim();
+                if (codeVal) {
+                  if (mode === "pos") {
+                    document.getElementById("barcodeSearchInput").value = codeVal;
+                    window.scanOrAddByInput();
+                  } else {
+                    document.getElementById("prodBarcodeInput").value = codeVal;
+                    document.getElementById(statusId).textContent = `تم التقاط الباركود: ${codeVal}`;
+                  }
+                  window.stopScanner();
+                  return;
+                }
+              }
+            } catch (_) {}
+            scannerRaf = requestAnimationFrame(tick);
+          };
+          scannerRaf = requestAnimationFrame(tick);
+        } else {
+          document.getElementById(statusId).textContent = "الكاميرا تعمل — أدخل الباركود يدوياً إذا لم يدعم الجهاز قراءة الباركود تلقائياً.";
+        }
+      } catch (err) {
+        document.getElementById(statusId).textContent = "تعذر تشغيل الكاميرا، تأكد من منح صلاحية الكاميرا.";
+      }
+    };
+
+    document.getElementById("monthlyStatementInput").value = currentMonthKey();
+    renderCartAndSummary();
+    loadAllData();
+  </script>
+</body>
+</html>
