@@ -123,6 +123,7 @@
       font-size: 12px;
       cursor: pointer;
     }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-gold {
       background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
       color: #060b14;
@@ -547,7 +548,7 @@
             <input id="prodCostInput" type="number" step="0.01" min="0" placeholder="سعر التكلفة" style="width:120px;" />
             <input id="prodPriceInput" type="number" step="0.01" min="0" placeholder="سعر البيع" style="width:120px;" />
             <input id="prodStockInput" type="number" step="1" min="0" placeholder="الكمية" style="width:100px;" />
-            <button type="button" class="btn btn-gold" onclick="window.saveProduct()">💾 حفظ المنتج</button>
+            <button type="button" id="saveProductBtn" class="btn btn-gold" onclick="window.saveProduct()">💾 حفظ المنتج</button>
             <button type="button" class="btn btn-soft" onclick="window.toggleScanner('admin')">📷 مسح باركود</button>
           </div>
 
@@ -653,7 +654,7 @@
             <input id="mgrNameInput" type="text" placeholder="اسم المدير" style="flex:1; min-width:140px;" />
             <input id="mgrCardInput" type="password" placeholder="باركود بطاقة المدير (يُملأ تلقائياً بالمسح أو يدوياً)" style="flex:1.2; min-width:160px;" />
             <button type="button" class="btn btn-soft" onclick="window.toggleScanner('add_mgr')">📷 مسح باركود المدير</button>
-            <button type="button" class="btn btn-gold" onclick="window.addManager()">➕ إضافة مدير</button>
+            <button type="button" id="addManagerBtn" class="btn btn-gold" onclick="window.addManager()">➕ إضافة مدير</button>
           </div>
           <div id="addMgrScannerBox" class="scanner-box">
             <video id="addMgrVideo" playsinline muted autoplay></video>
@@ -735,8 +736,9 @@
     let scanLocked = false;
     let audioCtx = null;
     let zxingLib = null;
+    let isSavingManager = false;
+    let isSavingProduct = false;
 
-    // تحميل ZXing بشكل آمن وغير حاجز لضمان عدم تعطيل أزرار الحفظ أبداً
     import("https://esm.sh/@zxing/library@0.21.3")
       .then((mod) => { zxingLib = mod; })
       .catch(() => { zxingLib = null; });
@@ -823,7 +825,7 @@
         renderStats();
       } catch (err) {
         console.error(err);
-        showAlert("posAlert", "تعذر تحميل بيانات Firestore: تأكد من تفعيل Firestore وقواعد الوصول (Rules).");
+        showAlert("posAlert", `تعذر تحميل البيانات من Firestore: ${err.message || err}`);
       }
     }
 
@@ -1245,6 +1247,7 @@
     };
 
     window.saveProduct = async function () {
+      if (isSavingProduct) return;
       const barcode = (document.getElementById("prodBarcodeInput").value || "").trim();
       const name = (document.getElementById("prodNameInput").value || "").trim();
       const cost = Number(document.getElementById("prodCostInput").value) || 0;
@@ -1256,17 +1259,28 @@
         return;
       }
 
+      isSavingProduct = true;
+      const btn = document.getElementById("saveProductBtn");
+      if (btn) btn.disabled = true;
+
       try {
         const cleanBarcodeId = barcode.replace(/[\/.#$\[\]]/g, "_");
         const docId = cleanBarcodeId || `prod_${Date.now()}`;
-        await setDoc(doc(db, COL.products, docId), {
+        const prodPayload = {
           barcode,
           name,
           cost,
           price,
           stock,
           updatedAt: new Date().toISOString()
-        }, { merge: true });
+        };
+
+        await setDoc(doc(db, COL.products, docId), prodPayload, { merge: true });
+
+        const idx = state.products.findIndex(p => p.id === docId);
+        if (idx >= 0) state.products[idx] = { id: docId, ...prodPayload };
+        else state.products.push({ id: docId, ...prodPayload });
+        renderProductsTable();
 
         document.getElementById("prodBarcodeInput").value = "";
         document.getElementById("prodNameInput").value = "";
@@ -1274,17 +1288,26 @@
         document.getElementById("prodPriceInput").value = "";
         document.getElementById("prodStockInput").value = "";
 
-        await loadAllData();
         showAlert("adminAlert", `تم حفظ المنتج (${name}) بنجاح.`, true);
       } catch (err) {
         console.error(err);
         showAlert("adminAlert", `تعذر حفظ المنتج: ${err.message || err}`);
+      } finally {
+        isSavingProduct = false;
+        if (btn) btn.disabled = false;
       }
     };
 
     window.deleteProduct = async function (id) {
-      await deleteDoc(doc(db, COL.products, id));
-      await loadAllData();
+      try {
+        await deleteDoc(doc(db, COL.products, id));
+        state.products = state.products.filter(p => p.id !== id);
+        renderProductsTable();
+        showAlert("adminAlert", "تم حذف المنتج بنجاح.", true);
+      } catch (err) {
+        console.error(err);
+        showAlert("adminAlert", `تعذر حذف المنتج: ${err.message || err}`);
+      }
     };
 
     function renderProductsTable() {
@@ -1413,26 +1436,49 @@
     }
 
     window.addManager = async function () {
+      if (isSavingManager) return;
       const name = (document.getElementById("mgrNameInput").value || "").trim();
       const card = (document.getElementById("mgrCardInput").value || "").trim();
       if (!name || !card) {
         showAlert("adminAlert", "أدخل اسم المدير وباركود البطاقة أولاً.");
         return;
       }
+
+      isSavingManager = true;
+      const btn = document.getElementById("addManagerBtn");
+      if (btn) btn.disabled = true;
+
       try {
-        await addDoc(collection(db, COL.managers), { name, card });
+        const cleanCardId = card.replace(/[\/.#$\[\]]/g, "_");
+        await setDoc(doc(db, COL.managers, cleanCardId), { name, card }, { merge: true });
+
+        const idx = state.managers.findIndex(m => m.id === cleanCardId || String(m.card || "").trim() === card);
+        if (idx >= 0) state.managers[idx] = { id: cleanCardId, name, card };
+        else state.managers.push({ id: cleanCardId, name, card });
+        renderManagersTable();
+
         document.getElementById("mgrNameInput").value = "";
         document.getElementById("mgrCardInput").value = "";
-        await loadAllData();
         showAlert("adminAlert", `تم تسجيل باركود المدير (${name}) بنجاح.`, true);
       } catch (err) {
+        console.error(err);
         showAlert("adminAlert", `تعذر إضافة المدير: ${err.message || err}`);
+      } finally {
+        isSavingManager = false;
+        if (btn) btn.disabled = false;
       }
     };
 
     window.deleteManager = async function (id) {
-      await deleteDoc(doc(db, COL.managers, id));
-      await loadAllData();
+      try {
+        await deleteDoc(doc(db, COL.managers, id));
+        state.managers = state.managers.filter(m => m.id !== id);
+        renderManagersTable();
+        showAlert("adminAlert", "تم حذف المدير بنجاح.", true);
+      } catch (err) {
+        console.error(err);
+        showAlert("adminAlert", `تعذر حذف المدير: ${err.message || err}`);
+      }
     };
 
     function renderManagersTable() {
