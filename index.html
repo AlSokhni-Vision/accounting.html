@@ -549,6 +549,7 @@
             <input id="prodPriceInput" type="number" step="0.01" min="0" placeholder="سعر البيع" style="width:120px;" />
             <input id="prodStockInput" type="number" step="1" min="0" placeholder="الكمية" style="width:100px;" />
             <button type="button" id="saveProductBtn" class="btn btn-gold" onclick="window.saveProduct()">💾 حفظ المنتج</button>
+            <button type="button" id="cancelEditProductBtn" class="btn btn-soft" style="display:none;" onclick="window.cancelEditProduct()">إلغاء التعديل</button>
             <button type="button" class="btn btn-soft" onclick="window.toggleScanner('admin')">📷 مسح باركود</button>
           </div>
 
@@ -728,7 +729,8 @@
       splitCash: 0,
       splitElectronic: 0,
       adminUnlocked: false,
-      activeManagerName: ""
+      activeManagerName: "",
+      editingProductId: null
     };
 
     let scannerStream = null;
@@ -1246,6 +1248,47 @@
       await processReturnBySeq(seq, state.managers[0]?.card || "");
     };
 
+    function normalizeProductName(val) {
+      return String(val || "").trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    function syncProductFormMode() {
+      const saveBtn = document.getElementById("saveProductBtn");
+      const cancelBtn = document.getElementById("cancelEditProductBtn");
+      if (state.editingProductId) {
+        if (saveBtn) saveBtn.textContent = "🔄 تحديث المنتج";
+        if (cancelBtn) cancelBtn.style.display = "inline-flex";
+      } else {
+        if (saveBtn) saveBtn.textContent = "💾 حفظ المنتج";
+        if (cancelBtn) cancelBtn.style.display = "none";
+      }
+    }
+
+    window.editProduct = function (id) {
+      const prod = state.products.find(p => p.id === id);
+      if (!prod) return;
+      state.editingProductId = prod.id;
+      document.getElementById("prodBarcodeInput").value = prod.barcode || "";
+      document.getElementById("prodNameInput").value = prod.name || "";
+      document.getElementById("prodCostInput").value = Number(prod.cost) || 0;
+      document.getElementById("prodPriceInput").value = Number(prod.price) || 0;
+      document.getElementById("prodStockInput").value = Number(prod.stock) || 0;
+      syncProductFormMode();
+      showAlert("adminAlert", `وضع التعديل للمنتج (${prod.name}) — عدّل الكمية أو البيانات واضغط «تحديث المنتج».`, true);
+      document.getElementById("prodNameInput").focus();
+    };
+
+    window.cancelEditProduct = function () {
+      state.editingProductId = null;
+      document.getElementById("prodBarcodeInput").value = "";
+      document.getElementById("prodNameInput").value = "";
+      document.getElementById("prodCostInput").value = "";
+      document.getElementById("prodPriceInput").value = "";
+      document.getElementById("prodStockInput").value = "";
+      syncProductFormMode();
+      document.getElementById("adminAlert").className = "alert-box";
+    };
+
     window.saveProduct = async function () {
       if (isSavingProduct) return;
       const barcode = (document.getElementById("prodBarcodeInput").value || "").trim();
@@ -1264,16 +1307,61 @@
       if (btn) btn.disabled = true;
 
       try {
-        const cleanBarcodeId = barcode.replace(/[\/.#$\[\]]/g, "_");
-        const docId = cleanBarcodeId || `prod_${Date.now()}`;
+        const editingProd = state.editingProductId
+          ? state.products.find(p => p.id === state.editingProductId) || null
+          : null;
+
+        let docId = "";
+        let finalCost = cost;
+        let finalPrice = price;
+        let finalStock = stock;
+        let statusMsg = `تم حفظ المنتج (${name}) بنجاح.`;
+
+        if (editingProd) {
+          docId = editingProd.id;
+          finalCost = cost;
+          finalPrice = price;
+          finalStock = stock;
+          statusMsg = `تم تحديث بيانات المنتج (${name}) والكمية إلى (${finalStock}) بنجاح.`;
+        } else {
+          const normName = normalizeProductName(name);
+          const existingMatch = state.products.find(p => {
+            const pBarcode = String(p.barcode || "").trim();
+            const pNormName = normalizeProductName(p.name);
+            const barcodeMatched = barcode ? pBarcode === barcode : true;
+            return barcodeMatched && pNormName === normName;
+          });
+
+          const cleanBarcodeId = barcode.replace(/[\/.#$\[\]]/g, "_");
+          docId = existingMatch ? existingMatch.id : (cleanBarcodeId || `prod_${Date.now()}`);
+
+          if (existingMatch) {
+            const prevCost = Number(existingMatch.cost) || 0;
+            const prevPrice = Number(existingMatch.price) || 0;
+            const prevStock = Number(existingMatch.stock) || 0;
+            const priceChanged = Math.abs(prevCost - cost) > 0.0001 || Math.abs(prevPrice - price) > 0.0001;
+
+            finalCost = cost;
+            finalPrice = price;
+            finalStock = prevStock + stock;
+
+            statusMsg = priceChanged
+              ? `تم تحديث السعر حسب السعر الجديد ودمج الكمية (${prevStock} + ${stock} = ${finalStock}) للمنتج (${name}).`
+              : `تم جمع الكمية الجديدة مع المخزون السابق (${prevStock} + ${stock} = ${finalStock}) للمنتج (${name}).`;
+          }
+        }
+
+        const baseRecord = editingProd || (state.products.find(p => p.id === docId)) || {};
         const prodPayload = {
+          ...baseRecord,
           barcode,
           name,
-          cost,
-          price,
-          stock,
+          cost: finalCost,
+          price: finalPrice,
+          stock: finalStock,
           updatedAt: new Date().toISOString()
         };
+        delete prodPayload.id;
 
         await setDoc(doc(db, COL.products, docId), prodPayload, { merge: true });
 
@@ -1282,13 +1370,15 @@
         else state.products.push({ id: docId, ...prodPayload });
         renderProductsTable();
 
+        state.editingProductId = null;
         document.getElementById("prodBarcodeInput").value = "";
         document.getElementById("prodNameInput").value = "";
         document.getElementById("prodCostInput").value = "";
         document.getElementById("prodPriceInput").value = "";
         document.getElementById("prodStockInput").value = "";
+        syncProductFormMode();
 
-        showAlert("adminAlert", `تم حفظ المنتج (${name}) بنجاح.`, true);
+        showAlert("adminAlert", statusMsg, true);
       } catch (err) {
         console.error(err);
         showAlert("adminAlert", `تعذر حفظ المنتج: ${err.message || err}`);
@@ -1302,6 +1392,9 @@
       try {
         await deleteDoc(doc(db, COL.products, id));
         state.products = state.products.filter(p => p.id !== id);
+        if (state.editingProductId === id) {
+          window.cancelEditProduct();
+        }
         renderProductsTable();
         showAlert("adminAlert", "تم حذف المنتج بنجاح.", true);
       } catch (err) {
@@ -1323,7 +1416,12 @@
           <td>${fmt(p.cost)}</td>
           <td>${fmt(p.price)}</td>
           <td>${p.stock ?? 0}</td>
-          <td><button type="button" class="btn btn-danger" onclick="window.deleteProduct('${p.id}')">حذف</button></td>
+          <td>
+            <div class="row-flex" style="gap:4px;">
+              <button type="button" class="btn btn-soft" onclick="window.editProduct('${p.id}')">✏️ تعديل</button>
+              <button type="button" class="btn btn-danger" onclick="window.deleteProduct('${p.id}')">حذف</button>
+            </div>
+          </td>
         </tr>
       `).join("");
     }
