@@ -680,10 +680,9 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
     import {
-      getFirestore, collection, doc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
+      getFirestore, collection, doc, getDocs, setDoc, addDoc, deleteDoc,
       runTransaction
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
-    import { BrowserMultiFormatReader } from "https://esm.sh/@zxing/browser@0.1.5";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBs79MKDzfM3RlNPO5gHzpoFIyjWsoAyOE",
@@ -731,10 +730,8 @@
       activeManagerName: ""
     };
 
-    let zxingReader = null;
-    let zxingControls = null;
-    let fallbackStream = null;
-    let fallbackRaf = null;
+    let scannerStream = null;
+    let scannerRaf = null;
     let scanLocked = false;
     let audioCtx = null;
 
@@ -1253,24 +1250,29 @@
         return;
       }
 
-      const docId = barcode || `prod_${Date.now()}`;
-      await setDoc(doc(db, COL.products, docId), {
-        barcode,
-        name,
-        cost,
-        price,
-        stock,
-        updatedAt: new Date().toISOString()
-      }, { merge: true });
+      try {
+        const docId = barcode || `prod_${Date.now()}`;
+        await setDoc(doc(db, COL.products, docId), {
+          barcode,
+          name,
+          cost,
+          price,
+          stock,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
 
-      document.getElementById("prodBarcodeInput").value = "";
-      document.getElementById("prodNameInput").value = "";
-      document.getElementById("prodCostInput").value = "";
-      document.getElementById("prodPriceInput").value = "";
-      document.getElementById("prodStockInput").value = "";
+        document.getElementById("prodBarcodeInput").value = "";
+        document.getElementById("prodNameInput").value = "";
+        document.getElementById("prodCostInput").value = "";
+        document.getElementById("prodPriceInput").value = "";
+        document.getElementById("prodStockInput").value = "";
 
-      await loadAllData();
-      showAlert("adminAlert", `تم حفظ المنتج (${name}) بنجاح.`, true);
+        await loadAllData();
+        showAlert("adminAlert", `تم حفظ المنتج (${name}) بنجاح.`, true);
+      } catch (err) {
+        console.error(err);
+        showAlert("adminAlert", `تعذر حفظ المنتج: ${err.message}`);
+      }
     };
 
     window.deleteProduct = async function (id) {
@@ -1300,19 +1302,27 @@
       const supplier = (document.getElementById("purchSupplierInput").value || "").trim();
       const amount = Number(document.getElementById("purchAmountInput").value) || 0;
       const currencyType = document.getElementById("purchCurrencySelect").value;
-      if (!supplier || amount <= 0) return;
+      if (!supplier || amount <= 0) {
+        showAlert("adminAlert", "أدخل اسم المورد والمبلغ بشكل صحيح.");
+        return;
+      }
 
-      await addDoc(collection(db, COL.purchases), {
-        supplier,
-        amount,
-        currencyType,
-        baseAmount: toBaseAmount(amount, currencyType),
-        monthKey: currentMonthKey(),
-        createdAt: new Date().toISOString()
-      });
-      document.getElementById("purchSupplierInput").value = "";
-      document.getElementById("purchAmountInput").value = "";
-      await loadAllData();
+      try {
+        await addDoc(collection(db, COL.purchases), {
+          supplier,
+          amount,
+          currencyType,
+          baseAmount: toBaseAmount(amount, currencyType),
+          monthKey: currentMonthKey(),
+          createdAt: new Date().toISOString()
+        });
+        document.getElementById("purchSupplierInput").value = "";
+        document.getElementById("purchAmountInput").value = "";
+        await loadAllData();
+        showAlert("adminAlert", "تم تسجيل فاتورة المشتريات بنجاح.", true);
+      } catch (err) {
+        showAlert("adminAlert", `تعذر تسجيل المشتريات: ${err.message}`);
+      }
     };
 
     window.deletePurchase = async function (id) {
@@ -1324,19 +1334,27 @@
       const title = (document.getElementById("expTitleInput").value || "").trim();
       const amount = Number(document.getElementById("expAmountInput").value) || 0;
       const currencyType = document.getElementById("expCurrencySelect").value;
-      if (!title || amount <= 0) return;
+      if (!title || amount <= 0) {
+        showAlert("adminAlert", "أدخل نوع المصروف والمبلغ بشكل صحيح.");
+        return;
+      }
 
-      await addDoc(collection(db, COL.expenses), {
-        title,
-        amount,
-        currencyType,
-        baseAmount: toBaseAmount(amount, currencyType),
-        monthKey: currentMonthKey(),
-        createdAt: new Date().toISOString()
-      });
-      document.getElementById("expTitleInput").value = "";
-      document.getElementById("expAmountInput").value = "";
-      await loadAllData();
+      try {
+        await addDoc(collection(db, COL.expenses), {
+          title,
+          amount,
+          currencyType,
+          baseAmount: toBaseAmount(amount, currencyType),
+          monthKey: currentMonthKey(),
+          createdAt: new Date().toISOString()
+        });
+        document.getElementById("expTitleInput").value = "";
+        document.getElementById("expAmountInput").value = "";
+        await loadAllData();
+        showAlert("adminAlert", "تم تسجيل المصروف التشغيلي بنجاح.", true);
+      } catch (err) {
+        showAlert("adminAlert", `تعذر تسجيل المصروف: ${err.message}`);
+      }
     };
 
     window.deleteExpense = async function (id) {
@@ -1394,11 +1412,15 @@
         showAlert("adminAlert", "أدخل اسم المدير وامسح باركود بطاقة المدير أولاً.");
         return;
       }
-      await addDoc(collection(db, COL.managers), { name, card });
-      document.getElementById("mgrNameInput").value = "";
-      document.getElementById("mgrCardInput").value = "";
-      await loadAllData();
-      showAlert("adminAlert", `تم تسجيل باركود المدير (${name}) بنجاح.`, true);
+      try {
+        await addDoc(collection(db, COL.managers), { name, card });
+        document.getElementById("mgrNameInput").value = "";
+        document.getElementById("mgrCardInput").value = "";
+        await loadAllData();
+        showAlert("adminAlert", `تم تسجيل باركود المدير (${name}) بنجاح.`, true);
+      } catch (err) {
+        showAlert("adminAlert", `تعذر إضافة المدير: ${err.message}`);
+      }
     };
 
     window.deleteManager = async function (id) {
@@ -1422,11 +1444,15 @@
       const altCurrency = (document.getElementById("altCurrencyInput").value || "SYP").trim();
       const fxRate = Math.max(0.0001, Number(document.getElementById("fxRateInput").value) || 1);
 
-      state.meta = { ...state.meta, baseCurrency, altCurrency, fxRate };
-      await setDoc(doc(db, COL.meta, "settings"), state.meta, { merge: true });
-      renderCurrencyUI();
-      renderStats();
-      showAlert("adminAlert", "تم حفظ إعدادات العملات والصرف.", true);
+      try {
+        state.meta = { ...state.meta, baseCurrency, altCurrency, fxRate };
+        await setDoc(doc(db, COL.meta, "settings"), state.meta, { merge: true });
+        renderCurrencyUI();
+        renderStats();
+        showAlert("adminAlert", "تم حفظ إعدادات العملات والصرف.", true);
+      } catch (err) {
+        showAlert("adminAlert", `تعذر حفظ إعدادات الصرف: ${err.message}`);
+      }
     };
 
     function renderCurrencyUI() {
@@ -1567,15 +1593,11 @@
 
     window.stopScanner = function () {
       scanLocked = false;
-      if (fallbackRaf) cancelAnimationFrame(fallbackRaf);
-      fallbackRaf = null;
-      if (zxingControls) {
-        try { zxingControls.stop(); } catch (_) {}
-        zxingControls = null;
-      }
-      if (fallbackStream) {
-        try { fallbackStream.getTracks().forEach(t => t.stop()); } catch (_) {}
-        fallbackStream = null;
+      if (scannerRaf) cancelAnimationFrame(scannerRaf);
+      scannerRaf = null;
+      if (scannerStream) {
+        try { scannerStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+        scannerStream = null;
       }
       Object.values(SCANNER_CONFIG).forEach(cfg => {
         const box = document.getElementById(cfg.box);
@@ -1620,57 +1642,37 @@
       document.getElementById(cfg.box).style.display = "block";
       const video = document.getElementById(cfg.video);
       const statusEl = document.getElementById(cfg.status);
-      statusEl.textContent = "جاري تشغيل الكاميرا وقراءة خطوط الباركود...";
 
       try {
-        if (!zxingReader) {
-          zxingReader = new BrowserMultiFormatReader();
-        }
-        zxingControls = await zxingReader.decodeFromConstraints(
-          { video: { facingMode: { ideal: "environment" } } },
-          video,
-          (result) => {
-            if (result && !scanLocked) {
-              const codeVal = String(result.getText() || "").trim();
-              if (codeVal) {
-                handleScannedCode(mode, codeVal);
-              }
-            }
-          }
-        );
-        statusEl.textContent = "وجّه الكاميرا نحو خطوط الباركود (سيصدر صوت «تيت» عند القراءة)...";
-      } catch (err) {
-        try {
-          fallbackStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: "environment" } }
-          });
-          video.srcObject = fallbackStream;
-          await video.play();
+        scannerStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } }
+        });
+        video.srcObject = scannerStream;
+        await video.play();
 
-          if ("BarcodeDetector" in window) {
-            const detector = new window.BarcodeDetector();
-            const tick = async () => {
-              if (!fallbackStream || scanLocked) return;
-              try {
-                const codes = await detector.detect(video);
-                if (codes && codes.length > 0) {
-                  const codeVal = String(codes[0].rawValue || "").trim();
-                  if (codeVal) {
-                    handleScannedCode(mode, codeVal);
-                    return;
-                  }
+        if ("BarcodeDetector" in window) {
+          const detector = new window.BarcodeDetector();
+          const tick = async () => {
+            if (!scannerStream || scanLocked) return;
+            try {
+              const codes = await detector.detect(video);
+              if (codes && codes.length > 0) {
+                const codeVal = String(codes[0].rawValue || "").trim();
+                if (codeVal) {
+                  handleScannedCode(mode, codeVal);
+                  return;
                 }
-              } catch (_) {}
-              fallbackRaf = requestAnimationFrame(tick);
-            };
-            fallbackRaf = requestAnimationFrame(tick);
-            statusEl.textContent = "وجّه الكاميرا نحو خطوط الباركود...";
-          } else {
-            statusEl.textContent = "الكاميرا تعمل — تأكد من إضاءة جيدة وتقريب أو إبعاد الباركود قليلاً للتركيز.";
-          }
-        } catch (camErr) {
-          statusEl.textContent = "تعذر تشغيل الكاميرا، تأكد من فتح الموقع عبر HTTPS ومنح صلاحية الكاميرا.";
+              }
+            } catch (_) {}
+            scannerRaf = requestAnimationFrame(tick);
+          };
+          scannerRaf = requestAnimationFrame(tick);
+          statusEl.textContent = "وجّه الكاميرا نحو خطوط الباركود (سيصدر صوت «تيت» عند القراءة)...";
+        } else {
+          statusEl.textContent = "الكاميرا تعمل — أدخل الباركود أو استخدم قارئ باركود خارجي إذا لم يدعم الجهاز القراءة المباشرة من الكاميرا.";
         }
+      } catch (err) {
+        statusEl.textContent = "تعذر تشغيل الكاميرا، تأكد من فتح الموقع عبر HTTPS ومنح صلاحية الكاميرا.";
       }
     };
 
