@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AlSokhni.Vision — المحاسبة والكاشير</title>
+  <style>
+    :root {
+      --bg: #060b14;
+      --card: #0e1a2e;
+      --soft: #152540;
+      --gold: #eab308;
+      --gold-light: #fde047;
+      --gold-dark: #b45309;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(234, 179, 8, 0.32);
+      --danger: #ef4444;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(29, 78, 216, 0.22) 0%, transparent 50%),
+        linear-gradient(180deg, #091222 0%, var(--bg) 100%);
+      color: var(--text);
+      padding: 12px 16px;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1460px; margin: 0 auto; }
+
+    .rotate-hint {
+      display: none;
+      background: rgba(234, 179, 8, 0.14);
+      border: 1px solid var(--border);
+      color: var(--gold-light);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    @media (max-width: 768px) and (orientation: portrait) {
+      .rotate-hint { display: block; }
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 16px;
+      margin-bottom: 14px;
+    }
+    .brand-row { display: flex; align-items: center; gap: 10px; }
+    .brand-row img {
+      width: 42px;
+      height: 42px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 14px;
+      font-weight: 800;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
+      color: #060b14;
+      border-color: transparent;
+    }
+
+    .grid-pos {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 720px) {
+      .grid-pos { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .row-flex { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, select {
+      background: var(--soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--gold-light); }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
+      color: #060b14;
+    }
+    .btn-soft {
+      background: var(--soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+    .btn-ok {
+      background: rgba(34, 197, 94, 0.18);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+    .pay-btn.active {
+      background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
+      color: #060b14;
+      border: none;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td {
+      padding: 8px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: right;
+      vertical-align: middle;
+    }
+    th { color: var(--gold-light); font-weight: 800; }
+
+    .alert-box {
+      padding: 9px 12px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 800;
+      margin-top: 8px;
+      display: none;
+    }
+    .alert-err {
+      display: block;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+    .alert-ok {
+      display: block;
+      background: rgba(34, 197, 94, 0.16);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #86efac;
+    }
+
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      margin: 7px 0;
+      font-size: 13.5px;
+    }
+    .summary-total {
+      font-size: 17px;
+      font-weight: 900;
+      color: var(--gold-light);
+      border-top: 1px solid var(--border);
+      padding-top: 9px;
+      margin-top: 9px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .stat-card {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+    .stat-val { font-size: 15.5px; font-weight: 900; color: var(--gold-light); }
+
+    .scanner-box {
+      display: none;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+    .scanner-box video {
+      width: 100%;
+      max-height: 190px;
+      border-radius: 10px;
+      background: #000;
+      object-fit: cover;
+    }
+    .inv-items-list { font-size: 11px; color: var(--muted); line-height: 1.45; }
+    .badge-void {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      margin-top: 2px;
+    }
+    .badge-active {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      background: rgba(34, 197, 94, 0.18);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      margin-top: 2px;
+    }
+    .item-card-box {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-top: 10px;
+      font-size: 12px;
+      display: none;
+    }
+
+    #printSheet { display: none; }
+    @media print {
+      body * { visibility: hidden; }
+      #printSheet, #printSheet * {
+        visibility: visible;
+        color: #000 !important;
+        background: #fff !important;
+      }
+      #printSheet {
+        display: block !important;
+        position: fixed;
+        inset: 0;
+        padding: 20px;
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="rotate-hint">
+      📱 للحصول على أفضل تجربة محاسبية، يُفضّل إمالة الهاتف بالعرض (الوضع الأفقي / Landscape).
+    </div>
+
+    <header class="topbar">
+      <div class="brand-row">
+        <img src="./logo.jpg" alt="AlSokhni.Vision" onerror="this.style.display='none'" />
+        <div>
+          <div style="font-weight:900; font-size:15px; color:var(--gold-light);">AlSokhni.Vision — المحاسبة والكاشير</div>
+          <div style="font-size:11.5px; color:var(--muted);">نظام محاسبة متكامل بالوضع العرضي (Firebase Firestore)</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button type="button" id="tabPosBtn" class="tab-btn active" onclick="window.switchTab('pos')">🧾 الكاشير</button>
+        <button type="button" id="tabAdminBtn" class="tab-btn" onclick="window.switchTab('admin')">🔐 إدارة المحاسبة</button>
+      </div>
+    </header>
+
+    <!-- شاشة الكاشير -->
+    <section id="posSection" class="grid-pos">
+      <div>
+        <div class="panel">
+          <div class="row-flex">
+            <input id="barcodeSearchInput" type="text" placeholder="امسح الباركود أو اكتب اسم المنتج..." style="flex:1; min-width:190px;" onkeydown="if(event.key==='Enter') window.scanOrAddByInput()" />
+            <button type="button" class="btn btn-gold" onclick="window.scanOrAddByInput()">➕ إضافة</button>
+            <button type="button" class="btn btn-soft" onclick="window.toggleScanner('pos')">📷 باركود</button>
+            <button type="button" class="btn btn-soft" onclick="window.clearInvoice()">🗑️ جديدة</button>
+          </div>
+
+          <div id="posScannerBox" class="scanner-box">
+            <video id="posVideo" playsinline muted></video>
+            <div class="row-flex" style="margin-top:8px; justify-content:space-between;">
+              <span id="posScanStatus" style="font-size:12px; color:var(--gold-light);">وجّه الكاميرا نحو الباركود...</span>
+              <button type="button" class="btn btn-danger" onclick="window.stopScanner()">إيقاف الكاميرا</button>
+            </div>
+          </div>
+
+          <div id="posAlert" class="alert-box"></div>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin:0 0 8px; font-size:14px;">عناصر الفاتورة الحالية (سعر البيع ثابت)</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>المنتج</th>
+                  <th>سعر البيع</th>
+                  <th>الكمية</th>
+                  <th>المجموع</th>
+                  <th>تحكم</th>
+                </tr>
+              </thead>
+              <tbody id="invoiceItemsBody">
+                <tr><td colspan="5" style="color:var(--muted); text-align:center;">لا توجد عناصر في الفاتورة حالياً.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- مرتجع أو إلغاء فاتورة سابقة من الكاشير -->
+        <div class="panel">
+          <h3 style="margin:0 0 8px; font-size:14px; color:var(--gold-light);">↩️ مرتجع أو إلغاء فاتورة سابقة</h3>
+          <div class="row-flex">
+            <input id="returnInvoiceSeqInput" type="number" min="1" step="1" placeholder="رقم الفاتورة (مثال: 1)" style="flex:1; min-width:130px;" />
+            <input id="returnManagerCardInput" type="password" placeholder="بطاقة / رمز المدير (إذا وُجد مدير)" style="flex:1; min-width:150px;" />
+            <button type="button" class="btn btn-danger" onclick="window.posReturnInvoice()">↩️ تنفيذ المرتجع</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel">
+        <h3 style="margin:0 0 10px; font-size:14px;">ملخص الفاتورة، الخصم، وطريقة الدفع</h3>
+
+        <div class="summary-line">
+          <span>المجموع الفرعي:</span>
+          <strong id="subTotalVal">0.00</strong>
+        </div>
+
+        <div class="panel" style="background:var(--soft); padding:10px; margin:10px 0;">
+          <div style="font-size:12px; font-weight:800; color:var(--gold-light); margin-bottom:6px;">
+            خصم الفاتورة
+          </div>
+          <div class="row-flex" style="margin-bottom:6px;">
+            <input id="discountAmountInput" type="number" step="0.01" min="0" placeholder="قيمة الخصم" style="flex:1;" />
+            <input id="managerCardInput" type="password" placeholder="بطاقة / رمز المدير (إذا وُجد مدير)" style="flex:1;" />
+          </div>
+          <div class="row-flex">
+            <button type="button" class="btn btn-ok" style="flex:1;" onclick="window.applyManagerDiscount()">✅ اعتماد الخصم</button>
+            <button type="button" class="btn btn-soft" onclick="window.removeDiscount()">إلغاء الخصم</button>
+          </div>
+          <div id="discountStatus" style="font-size:11.5px; color:var(--muted); margin-top:6px;">الخصم الحالي: 0.00</div>
+        </div>
+
+        <div class="summary-line">
+          <span>قيمة الخصم:</span>
+          <strong id="discountVal">0.00</strong>
+        </div>
+        <div class="summary-line summary-total">
+          <span>الصافي النهائي:</span>
+          <span id="finalTotalVal">0.00</span>
+        </div>
+
+        <!-- اختيار طريقة الدفع وتقسيم الدفعة -->
+        <div class="panel" style="background:var(--soft); padding:10px; margin:10px 0;">
+          <div style="font-size:12px; font-weight:800; color:var(--gold-light); margin-bottom:8px;">
+            💳 طريقة الدفع وتقسيم الدفعة
+          </div>
+          <div class="row-flex">
+            <button type="button" id="payCashBtn" class="btn btn-soft pay-btn active" style="flex:1;" onclick="window.selectPaymentMode('cash')">💵 نقداً</button>
+            <button type="button" id="payElectronicBtn" class="btn btn-soft pay-btn" style="flex:1;" onclick="window.selectPaymentMode('electronic')">💳 إلكتروني</button>
+            <button type="button" id="paySplitBtn" class="btn btn-soft pay-btn" style="flex:1;" onclick="window.selectPaymentMode('split')">🔀 تقسيم الدفعة</button>
+          </div>
+
+          <div id="splitPaymentBox" style="display:none; margin-top:8px;">
+            <div class="row-flex">
+              <input id="splitCashInput" type="number" step="0.01" min="0" placeholder="المبلغ نقداً" style="flex:1;" oninput="window.syncSplitFromCash()" />
+              <input id="splitElectronicInput" type="number" step="0.01" min="0" placeholder="المبلغ إلكتروني" style="flex:1;" oninput="window.syncSplitFromElectronic()" />
+            </div>
+            <div id="splitRemainingHint" style="font-size:11px; color:var(--muted); margin-top:5px;">
+              يجب أن يساوي مجموع النقدي والإلكتروني الصافي النهائي.
+            </div>
+          </div>
+
+          <div id="paymentBreakdownSummary" style="font-size:11.5px; color:var(--gold-light); margin-top:7px;">
+            الطريقة: نقدي بالكامل
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-gold" style="width:100%; padding:11px; font-size:13.5px; margin-top:10px;" onclick="window.completeInvoice()">
+          💾 حفظ وإصدار الفاتورة
+        </button>
+
+        <div id="lastInvoiceBox" class="panel" style="background:var(--soft); margin-top:12px; display:none; font-size:12px;"></div>
+      </aside>
+    </section>
+
+    <!-- قسم إدارة المحاسبة -->
+    <section id="adminSection" style="display:none;">
+      <div id="adminLockCard" class="panel" style="max-width:480px; margin:0 auto 16px;">
+        <h3 style="margin:0 0 8px; color:var(--gold-light);">🔐 دخول إدارة المحاسبة</h3>
+        <p style="margin:0 0 12px; font-size:12.5px; color:var(--muted);">
+          أدخل بطاقة/رمز المدير للوصول إلى إدارة المحاسبة. (إذا لم يكن هناك أي مدير مسجّل بعد، يفتح القسم تلقائياً لتسجيل أول مدير).
+        </p>
+        <div class="row-flex">
+          <input id="adminAuthCardInput" type="password" placeholder="بطاقة / رمز المدير" style="flex:1;" onkeydown="if(event.key==='Enter') window.unlockAccountingAdmin()" />
+          <button type="button" class="btn btn-gold" onclick="window.unlockAccountingAdmin()">دخول</button>
+        </div>
+        <div id="adminLockAlert" class="alert-box"></div>
+      </div>
+
+      <div id="adminWorkspace" style="display:none;">
+        <div class="panel">
+          <div class="row-flex" style="justify-content:space-between; margin-bottom:10px;">
+            <div class="row-flex">
+              <strong id="activeManagerBadge" style="color:#86efac; font-size:12.5px;">تم التحقق</strong>
+              <span id="dayClosingBadge" class="badge-active">اليوم مفتوح</span>
+            </div>
+            <div class="row-flex">
+              <button type="button" class="btn btn-ok" onclick="window.exportInvoicesCSV()">📊 تصدير CSV</button>
+              <button type="button" class="btn btn-soft" onclick="window.exportBackupJSON()">💾 نسخة احتياطية JSON</button>
+              <label class="btn btn-soft" style="margin:0;">
+                📥 استعادة JSON
+                <input id="restoreJsonInput" type="file" accept=".json,application/json" style="display:none;" onchange="window.restoreBackupJSON(event)" />
+              </label>
+              <button type="button" class="btn btn-gold" onclick="window.closeCurrentDay()">🔒 إغلاق اليوم</button>
+              <button type="button" class="btn btn-danger" onclick="window.lockAccountingAdmin()">قفل القسم</button>
+            </div>
+          </div>
+
+          <!-- كشف حساب شهري قابل للطباعة -->
+          <div class="panel" style="background:var(--soft); padding:10px; margin:8px 0;">
+            <div style="font-size:12px; font-weight:800; color:var(--gold-light); margin-bottom:6px;">
+              🖨️ كشف حساب شهري قابل للطباعة
+            </div>
+            <div class="row-flex">
+              <input id="monthlyStatementInput" type="month" style="padding:7px 10px;" />
+              <button type="button" class="btn btn-gold" onclick="window.printMonthlyStatement()">🖨️ طباعة الكشف الشهري</button>
+            </div>
+          </div>
+
+          <!-- إعداد العملات وتوحيد الصرف -->
+          <div class="panel" style="background:var(--soft); padding:10px; margin:8px 0;">
+            <div style="font-size:12px; font-weight:800; color:var(--gold-light); margin-bottom:6px;">
+              💱 العملات وتوحيد الصرف
+            </div>
+            <div class="row-flex">
+              <input id="baseCurrencyInput" type="text" value="USD" placeholder="العملة الأساسية (مثال: USD)" style="width:110px;" />
+              <input id="altCurrencyInput" type="text" value="SYP" placeholder="عملة إضافية (مثال: SYP)" style="width:110px;" />
+              <input id="fxRateInput" type="number" step="0.01" min="0.0001" value="1" placeholder="كم وحدة من العملة الإضافية = 1 أساسية" style="flex:1; min-width:190px;" />
+              <button type="button" class="btn btn-gold" onclick="window.saveCurrencySettings()">💾 حفظ إعدادات الصرف</button>
+            </div>
+            <div id="currencySummaryLine" style="font-size:11.5px; color:var(--muted); margin-top:6px;">
+              العملة الأساسية: USD | التحويل: 1 USD = 1 SYP
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">مبيعات الشهر الحالي</div>
+              <div id="statMonthSales" class="stat-val">0.00</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">عدد القطع المباعة (الشهر)</div>
+              <div id="statMonthQty" class="stat-val">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">إجمالي المشتريات (موحد)</div>
+              <div id="statPurchasesTotal" class="stat-val">0.00</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">المصاريف التشغيلية (موحد)</div>
+              <div id="statExpensesTotal" class="stat-val" style="color:#fca5a5;">0.00</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">قيمة المرتجعات / الملغيات</div>
+              <div id="statReturnedTotal" class="stat-val" style="color:#fca5a5;">0.00</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">المبلغ الداخل الكلي</div>
+              <div id="statTotalInflow" class="stat-val">0.00</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">صافي الربح (بعد الخصم والمصاريف)</div>
+              <div id="statNetProfit" class="stat-val">0.00</div>
+            </div>
+          </div>
+
+          <div class="panel" style="background:var(--soft); padding:10px; margin:8px 0 0;">
+            <div style="font-size:12px; font-weight:800; color:var(--gold-light); margin-bottom:6px;">
+              🛡️ مطابقة ورقابة اليوم الحالي والصندوق
+            </div>
+            <div class="stats-grid" style="margin-bottom:0;">
+              <div class="stat-card" style="background:var(--card);">
+                <div class="stat-label">مبيعات اليوم</div>
+                <
