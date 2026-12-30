@@ -27,11 +27,23 @@ jobs:
       - name: Install npm dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Initialize Android project if missing
+      - name: Prepare www folder and initialize Android project
         run: |
-          if [ ! -f "index.html" ] && [ -f "accounting.html" ]; then
-            cp accounting.html index.html
+          mkdir -p www
+          if [ -f "index.html" ]; then
+            cp index.html www/index.html
+          elif [ -f "accounting.html" ]; then
+            cp accounting.html www/index.html
           fi
+          if [ -f "config.js" ]; then
+            cp config.js www/config.js
+          fi
+          for img in logo.jpg logo.jpeg logo.png logo.webp logo.gbl; do
+            if [ -f "$img" ]; then
+              cp "$img" "www/$img"
+            fi
+          done
+
           if [ ! -d "android" ]; then
             npx cap add android
           else
