@@ -215,11 +215,10 @@
       border-radius: 12px;
       padding: 10px;
       margin-top: 8px;
-      position: relative;
     }
     .scanner-box video {
       width: 100%;
-      max-height: 230px;
+      max-height: 220px;
       border-radius: 10px;
       background: #000;
       object-fit: cover;
@@ -543,7 +542,7 @@
         <div class="panel">
           <h3 style="margin:0 0 10px; font-size:14px; color:var(--gold-light);">📦 إدارة المنتجات والباركود (سعر البيع ثابت في الكاشير)</h3>
           <div class="row-flex" style="margin-bottom:8px;">
-            <input id="prodBarcodeInput" type="text" placeholder="الباركود (يُملأ تلقائياً بالمسح)" style="flex:1; min-width:140px;" />
+            <input id="prodBarcodeInput" type="text" placeholder="الباركود (يُملأ تلقائياً بالمسح أو يدوياً)" style="flex:1; min-width:140px;" />
             <input id="prodNameInput" type="text" placeholder="اسم المنتج" style="flex:1.4; min-width:160px;" />
             <input id="prodCostInput" type="number" step="0.01" min="0" placeholder="سعر التكلفة" style="width:120px;" />
             <input id="prodPriceInput" type="number" step="0.01" min="0" placeholder="سعر البيع" style="width:120px;" />
@@ -648,11 +647,11 @@
         <div class="panel">
           <h3 style="margin:0 0 10px; font-size:14px; color:var(--gold-light);">🪪 بطاقات / باركود المدراء (للخصم، المرتجع، وإدارة المحاسبة)</h3>
           <p style="margin:0 0 8px; font-size:11.5px; color:var(--muted);">
-            اضغط «📷 مسح باركود المدير» لقراءة خطوط الباركود من الكاميرا؛ سيصدر صوت «تيت» ويُوضع الرمز تلقائياً في الخانة.
+            يمكن مسح باركود بطاقة المدير بالكاميرا أو إدخاله يدوياً ثم الضغط على «إضافة مدير».
           </p>
           <div class="row-flex" style="margin-bottom:8px;">
             <input id="mgrNameInput" type="text" placeholder="اسم المدير" style="flex:1; min-width:140px;" />
-            <input id="mgrCardInput" type="password" placeholder="باركود بطاقة المدير (يُملأ تلقائياً بالمسح)" style="flex:1.2; min-width:160px;" />
+            <input id="mgrCardInput" type="password" placeholder="باركود بطاقة المدير (يُملأ تلقائياً بالمسح أو يدوياً)" style="flex:1.2; min-width:160px;" />
             <button type="button" class="btn btn-soft" onclick="window.toggleScanner('add_mgr')">📷 مسح باركود المدير</button>
             <button type="button" class="btn btn-gold" onclick="window.addManager()">➕ إضافة مدير</button>
           </div>
@@ -735,8 +734,12 @@
     let scannerRaf = null;
     let scanLocked = false;
     let audioCtx = null;
-    let offscreenCanvas = null;
-    let offscreenCtx = null;
+    let zxingLib = null;
+
+    // تحميل ZXing بشكل آمن وغير حاجز لضمان عدم تعطيل أزرار الحفظ أبداً
+    import("https://esm.sh/@zxing/library@0.21.3")
+      .then((mod) => { zxingLib = mod; })
+      .catch(() => { zxingLib = null; });
 
     function playScanBeep() {
       try {
@@ -1254,7 +1257,8 @@
       }
 
       try {
-        const docId = barcode || `prod_${Date.now()}`;
+        const cleanBarcodeId = barcode.replace(/[\/.#$\[\]]/g, "_");
+        const docId = cleanBarcodeId || `prod_${Date.now()}`;
         await setDoc(doc(db, COL.products, docId), {
           barcode,
           name,
@@ -1274,7 +1278,7 @@
         showAlert("adminAlert", `تم حفظ المنتج (${name}) بنجاح.`, true);
       } catch (err) {
         console.error(err);
-        showAlert("adminAlert", `تعذر حفظ المنتج: ${err.message}`);
+        showAlert("adminAlert", `تعذر حفظ المنتج: ${err.message || err}`);
       }
     };
 
@@ -1324,7 +1328,7 @@
         await loadAllData();
         showAlert("adminAlert", "تم تسجيل فاتورة المشتريات بنجاح.", true);
       } catch (err) {
-        showAlert("adminAlert", `تعذر تسجيل المشتريات: ${err.message}`);
+        showAlert("adminAlert", `تعذر تسجيل المشتريات: ${err.message || err}`);
       }
     };
 
@@ -1356,7 +1360,7 @@
         await loadAllData();
         showAlert("adminAlert", "تم تسجيل المصروف التشغيلي بنجاح.", true);
       } catch (err) {
-        showAlert("adminAlert", `تعذر تسجيل المصروف: ${err.message}`);
+        showAlert("adminAlert", `تعذر تسجيل المصروف: ${err.message || err}`);
       }
     };
 
@@ -1412,7 +1416,7 @@
       const name = (document.getElementById("mgrNameInput").value || "").trim();
       const card = (document.getElementById("mgrCardInput").value || "").trim();
       if (!name || !card) {
-        showAlert("adminAlert", "أدخل اسم المدير وامسح باركود بطاقة المدير أولاً.");
+        showAlert("adminAlert", "أدخل اسم المدير وباركود البطاقة أولاً.");
         return;
       }
       try {
@@ -1422,7 +1426,7 @@
         await loadAllData();
         showAlert("adminAlert", `تم تسجيل باركود المدير (${name}) بنجاح.`, true);
       } catch (err) {
-        showAlert("adminAlert", `تعذر إضافة المدير: ${err.message}`);
+        showAlert("adminAlert", `تعذر إضافة المدير: ${err.message || err}`);
       }
     };
 
@@ -1454,7 +1458,7 @@
         renderStats();
         showAlert("adminAlert", "تم حفظ إعدادات العملات والصرف.", true);
       } catch (err) {
-        showAlert("adminAlert", `تعذر حفظ إعدادات الصرف: ${err.message}`);
+        showAlert("adminAlert", `تعذر حفظ إعدادات الصرف: ${err.message || err}`);
       }
     };
 
@@ -1594,98 +1598,6 @@
       unlock_mgr: { box: "unlockMgrScannerBox", video: "unlockMgrVideo", status: "unlockMgrScanStatus" }
     };
 
-    const ALL_BARCODE_FORMATS = [
-      "ean_13", "ean_8", "upc_a", "upc_e",
-      "code_128", "code_39", "code_93",
-      "codabar", "itf",
-      "qr_code", "data_matrix", "pdf417", "aztec"
-    ];
-
-    function ensureCanvas(w, h) {
-      if (!offscreenCanvas) {
-        offscreenCanvas = document.createElement("canvas");
-        offscreenCtx = offscreenCanvas.getContext("2d", { willReadFrequently: true });
-      }
-      if (offscreenCanvas.width !== w || offscreenCanvas.height !== h) {
-        offscreenCanvas.width = w;
-        offscreenCanvas.height = h;
-      }
-      return { canvas: offscreenCanvas, ctx: offscreenCtx };
-    }
-
-    async function createUniversalDetector() {
-      if (!("BarcodeDetector" in window)) return null;
-      let supportedFormats = ALL_BARCODE_FORMATS;
-      try {
-        if (typeof window.BarcodeDetector.getSupportedFormats === "function") {
-          const avail = await window.BarcodeDetector.getSupportedFormats();
-          if (Array.isArray(avail) && avail.length > 0) {
-            supportedFormats = avail;
-          }
-        }
-      } catch (_) {}
-      try {
-        return new window.BarcodeDetector({ formats: supportedFormats });
-      } catch (_) {
-        try {
-          return new window.BarcodeDetector();
-        } catch (__) {
-          return null;
-        }
-      }
-    }
-
-    async function scanFrameWithMultiPass(video, detector) {
-      if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return "";
-      const vw = video.videoWidth;
-      const vh = video.videoHeight;
-
-      // المحاولة 1: قراءة مباشرة من عنصر الفيديو
-      if (detector) {
-        try {
-          const res = await detector.detect(video);
-          if (res && res.length > 0 && res[0].rawValue) {
-            return String(res[0].rawValue).trim();
-          }
-        } catch (_) {}
-      }
-
-      // المحاولة 2: قص المنطقة الوسطى الأفقية وتكبيرها (مفيد للباركود الخطي 1D)
-      const { canvas, ctx } = ensureCanvas(960, 540);
-      ctx.filter = "contrast(1.35) brightness(1.05)";
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-      if (detector) {
-        try {
-          const resFull = await detector.detect(canvas);
-          if (resFull && resFull.length > 0 && resFull[0].rawValue) {
-            return String(resFull[0].rawValue).trim();
-          }
-        } catch (_) {}
-
-        // قص شريط وسط الكاميرا لتكبير خطوط الباركود
-        const cropW = Math.floor(vw * 0.72);
-        const cropH = Math.floor(vh * 0.36);
-        const sx = Math.floor((vw - cropW) / 2);
-        const sy = Math.floor((vh - cropH) / 2);
-        const cropCanvas = document.createElement("canvas");
-        cropCanvas.width = 900;
-        cropCanvas.height = 450;
-        const cCtx = cropCanvas.getContext("2d", { willReadFrequently: true });
-        cCtx.filter = "grayscale(1) contrast(1.6)";
-        cCtx.drawImage(video, sx, sy, cropW, cropH, 0, 0, cropCanvas.width, cropCanvas.height);
-
-        try {
-          const resCrop = await detector.detect(cropCanvas);
-          if (resCrop && resCrop.length > 0 && resCrop[0].rawValue) {
-            return String(resCrop[0].rawValue).trim();
-          }
-        } catch (_) {}
-      }
-
-      return "";
-    }
-
     window.stopScanner = function () {
       scanLocked = false;
       if (scannerRaf) cancelAnimationFrame(scannerRaf);
@@ -1727,6 +1639,35 @@
       }
     }
 
+    async function readCodeFromVideo(video, nativeDetector, zxingReader, workCanvas, workCtx) {
+      if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return "";
+
+      if (nativeDetector) {
+        try {
+          const codes = await nativeDetector.detect(video);
+          if (codes && codes.length > 0 && codes[0].rawValue) {
+            return String(codes[0].rawValue).trim();
+          }
+        } catch (_) {}
+      }
+
+      if (zxingReader && workCanvas && workCtx) {
+        workCanvas.width = 640;
+        workCanvas.height = 480;
+        workCtx.drawImage(video, 0, 0, workCanvas.width, workCanvas.height);
+        try {
+          const dataUrl = workCanvas.toDataURL("image/jpeg", 0.85);
+          const res = await zxingReader.decodeFromImageUrl(dataUrl);
+          if (res && res.getText) {
+            const txt = String(res.getText()).trim();
+            if (txt) return txt;
+          }
+        } catch (_) {}
+      }
+
+      return "";
+    }
+
     window.toggleScanner = async function (mode) {
       const cfg = SCANNER_CONFIG[mode];
       if (!cfg) return;
@@ -1737,46 +1678,71 @@
       document.getElementById(cfg.box).style.display = "block";
       const video = document.getElementById(cfg.video);
       const statusEl = document.getElementById(cfg.status);
-      statusEl.textContent = "جاري تشغيل الكاميرا وضبط التركيز...";
+      statusEl.textContent = "جاري تشغيل الكاميرا...";
 
       try {
-        const constraints = {
+        scannerStream = await navigator.mediaDevices.getUserMedia({
           audio: false,
-          video: {
-            facingMode: { ideal: "environment" },
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-            focusMode: { ideal: "continuous" }
-          }
-        };
-
-        try {
-          scannerStream = await navigator.mediaDevices.getUserMedia(constraints);
-        } catch (_) {
-          scannerStream = await navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: { facingMode: { ideal: "environment" } }
-          });
-        }
-
+          video: { facingMode: { ideal: "environment" } }
+        });
         video.srcObject = scannerStream;
         await video.play();
 
-        const detector = await createUniversalDetector();
-        if (!detector) {
-          statusEl.textContent = "الكاميرا تعمل — هذا الجهاز/المتصفح لا يدعم قراءة الباركود برمجياً داخل الصفحة.";
+        let nativeDetector = null;
+        if ("BarcodeDetector" in window) {
+          try {
+            nativeDetector = new window.BarcodeDetector({
+              formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "code_93", "codabar", "itf", "qr_code", "data_matrix", "pdf417", "aztec"]
+            });
+          } catch (_) {
+            try { nativeDetector = new window.BarcodeDetector(); } catch (__) {}
+          }
+        }
+
+        let zxingReader = null;
+        if (zxingLib && zxingLib.BrowserMultiFormatReader) {
+          try {
+            const hints = new Map();
+            if (zxingLib.DecodeHintType && zxingLib.BarcodeFormat) {
+              hints.set(zxingLib.DecodeHintType.POSSIBLE_FORMATS, [
+                zxingLib.BarcodeFormat.EAN_13,
+                zxingLib.BarcodeFormat.EAN_8,
+                zxingLib.BarcodeFormat.UPC_A,
+                zxingLib.BarcodeFormat.UPC_E,
+                zxingLib.BarcodeFormat.CODE_128,
+                zxingLib.BarcodeFormat.CODE_39,
+                zxingLib.BarcodeFormat.CODE_93,
+                zxingLib.BarcodeFormat.CODABAR,
+                zxingLib.BarcodeFormat.ITF,
+                zxingLib.BarcodeFormat.QR_CODE,
+                zxingLib.BarcodeFormat.DATA_MATRIX,
+                zxingLib.BarcodeFormat.PDF_417,
+                zxingLib.BarcodeFormat.AZTEC
+              ]);
+            }
+            zxingReader = new zxingLib.BrowserMultiFormatReader(hints);
+          } catch (_) {}
+        }
+
+        if (!nativeDetector && !zxingReader) {
+          statusEl.textContent = "الكاميرا تعمل — هذا الجهاز لا يدعم قراءة الباركود تلقائياً، يمكنك الإدخال يدوياً.";
           return;
         }
 
-        statusEl.textContent = "وجّه الكاميرا نحو الباركود (يدعم جميع الصيغ 1D و2D مع صوت «تيت»)...";
+        const workCanvas = document.createElement("canvas");
+        const workCtx = workCanvas.getContext("2d");
+        statusEl.textContent = "وجّه الكاميرا نحو الباركود (قراءة 1D و2D مع صوت «تيت»)...";
 
         let busy = false;
-        const tick = async () => {
+        let lastScanTime = 0;
+
+        const tick = async (now) => {
           if (!scannerStream || scanLocked) return;
-          if (!busy) {
+          if (!busy && now - lastScanTime > 220) {
             busy = true;
+            lastScanTime = now;
             try {
-              const codeVal = await scanFrameWithMultiPass(video, detector);
+              const codeVal = await readCodeFromVideo(video, nativeDetector, zxingReader, workCanvas, workCtx);
               if (codeVal && !scanLocked) {
                 handleScannedCode(mode, codeVal);
                 return;
