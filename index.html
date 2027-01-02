@@ -419,6 +419,7 @@
             <div class="row-flex">
               <strong id="activeManagerBadge" style="color:#86efac; font-size:12.5px;">تم التحقق</strong>
               <span id="dayClosingBadge" class="badge-active">اليوم مفتوح</span>
+              <span id="activeMonthBadge" class="badge-info">الشهر: --</span>
             </div>
             <div class="row-flex">
               <button type="button" class="btn btn-ok" onclick="window.exportInvoicesCSV()">📊 تصدير CSV</button>
@@ -433,23 +434,26 @@
             </div>
           </div>
 
+          <!-- شريط فصل الأشهر والكشف الشهري -->
           <div class="panel" style="background:var(--soft); padding:10px; margin:8px 0;">
             <div style="font-size:12px; font-weight:800; color:var(--gold-light); margin-bottom:6px;">
-              🖨️ كشف حساب شهري قابل للطباعة — AlSokhni.Vision
+              🗓️ اختيار الشهر (فصل بيانات ومرتجعات كل شهر على حدة) والكشف الشهري — AlSokhni.Vision
             </div>
             <div class="row-flex">
-              <input id="monthlyStatementInput" type="month" style="padding:7px 10px;" />
-              <button type="button" class="btn btn-gold" onclick="window.printMonthlyStatement()">🖨️ طباعة الكشف الشهري</button>
+              <label style="font-size:12px; font-weight:800; color:var(--text);">الشهر المحاسبي:</label>
+              <input id="adminMonthFilterInput" type="month" style="padding:7px 10px;" onchange="window.onAdminMonthChange()" />
+              <button type="button" class="btn btn-soft" onclick="window.resetAdminMonthToCurrent()">الشهر الحالي</button>
+              <button type="button" class="btn btn-gold" onclick="window.printMonthlyStatement()">🖨️ طباعة كشف الشهر المحدد</button>
             </div>
           </div>
 
           <div class="stats-grid">
-            <div class="stat-card"><div class="stat-label">مبيعات الشهر</div><div id="statMonthSales" class="stat-val">0.00</div></div>
+            <div class="stat-card"><div class="stat-label">مبيعات الشهر المحدد</div><div id="statMonthSales" class="stat-val">0.00</div></div>
             <div class="stat-card"><div class="stat-label">القطع المباعة (الشهر)</div><div id="statMonthQty" class="stat-val">0</div></div>
-            <div class="stat-card"><div class="stat-label">إجمالي المشتريات</div><div id="statPurchasesTotal" class="stat-val">0.00</div></div>
-            <div class="stat-card"><div class="stat-label">المصاريف التشغيلية</div><div id="statExpensesTotal" class="stat-val" style="color:#fca5a5;">0.00</div></div>
-            <div class="stat-card"><div class="stat-label">قيمة المرتجعات</div><div id="statReturnedTotal" class="stat-val" style="color:#fca5a5;">0.00</div></div>
-            <div class="stat-card"><div class="stat-label">صافي الربح</div><div id="statNetProfit" class="stat-val">0.00</div></div>
+            <div class="stat-card"><div class="stat-label">مشتريات الشهر</div><div id="statPurchasesTotal" class="stat-val">0.00</div></div>
+            <div class="stat-card"><div class="stat-label">مصاريف الشهر</div><div id="statExpensesTotal" class="stat-val" style="color:#fca5a5;">0.00</div></div>
+            <div class="stat-card"><div class="stat-label">مرتجعات الشهر المحدد</div><div id="statReturnedTotal" class="stat-val" style="color:#fca5a5;">0.00</div></div>
+            <div class="stat-card"><div class="stat-label">صافي ربح الشهر</div><div id="statNetProfit" class="stat-val">0.00</div></div>
           </div>
 
           <div class="panel" style="background:var(--soft); padding:10px; margin:8px 0 0;">
@@ -493,7 +497,7 @@
 
         <div class="grid-2">
           <div class="panel">
-            <h3 style="margin:0 0 10px; font-size:14px; color:var(--gold-light);">🛒 تسجيل مشتريات</h3>
+            <h3 style="margin:0 0 10px; font-size:14px; color:var(--gold-light);">🛒 مشتريات الشهر المحدد</h3>
             <div class="row-flex" style="margin-bottom:8px;">
               <input id="purchSupplierInput" type="text" placeholder="المورد / البيان" style="flex:1;" />
               <input id="purchAmountInput" type="number" step="0.01" min="0.01" placeholder="المبلغ" style="width:110px;" />
@@ -505,7 +509,7 @@
           </div>
 
           <div class="panel">
-            <h3 style="margin:0 0 10px; font-size:14px; color:var(--gold-light);">💸 تسجيل مصروف تشغيلي</h3>
+            <h3 style="margin:0 0 10px; font-size:14px; color:var(--gold-light);">💸 مصاريف الشهر المحدد</h3>
             <div class="row-flex" style="margin-bottom:8px;">
               <input id="expTitleInput" type="text" placeholder="نوع المصروف" style="flex:1;" />
               <input id="expAmountInput" type="number" step="0.01" min="0.01" placeholder="المبلغ" style="width:110px;" />
@@ -518,7 +522,7 @@
         </div>
 
         <div class="panel">
-          <h3 style="margin:0 0 10px; font-size:14px; color:var(--gold-light);">🧾 سجل الفواتير وفواتير المرتجع</h3>
+          <h3 style="margin:0 0 10px; font-size:14px; color:var(--gold-light);">🧾 فواتير ومرتجعات الشهر المحدد</h3>
           <div style="overflow-x:auto;">
             <table>
               <thead><tr><th>#</th><th>النوع</th><th>التاريخ</th><th>العناصر</th><th>الصافي</th><th>المدير</th><th>إجراء</th></tr></thead>
@@ -548,7 +552,7 @@
         </div>
 
         <div class="panel">
-          <h3 style="margin:0 0 10px; font-size:14px; color:var(--gold-light);">📋 سجل وكشوفات المدراء</h3>
+          <h3 style="margin:0 0 10px; font-size:14px; color:var(--gold-light);">📋 سجل وكشوفات المدراء (للشهر المحدد)</h3>
           <div style="overflow-x:auto;">
             <table>
               <thead><tr><th>الوقت والتاريخ</th><th>اسم المدير</th><th>العملية</th><th>التفاصيل</th></tr></thead>
@@ -721,6 +725,7 @@
       managers: [],
       auditLogs: [],
       meta: { invoiceSeq: 0 },
+      selectedMonth: currentMonthKey(),
       cart: [],
       heldCart: null,
       discountPercent: 0,
@@ -777,6 +782,18 @@
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     }
+    function extractMonthKey(record) {
+      if (record && typeof record.monthKey === "string" && /^\d{4}-\d{2}$/.test(record.monthKey)) {
+        return record.monthKey;
+      }
+      if (record && typeof record.createdAt === "string" && record.createdAt.length >= 7) {
+        return record.createdAt.slice(0, 7);
+      }
+      return currentMonthKey();
+    }
+    function getActiveMonth() {
+      return state.selectedMonth || currentMonthKey();
+    }
     function showAlert(elId, msg, isOk = false) {
       const el = document.getElementById(elId);
       if (!el) return;
@@ -794,6 +811,7 @@
         action,
         details,
         dateKey: todayKey(),
+        monthKey: currentMonthKey(),
         createdAt: new Date().toISOString()
       };
       try {
@@ -847,7 +865,27 @@
       }
     }
 
+    function syncMonthInputsUI() {
+      const m = getActiveMonth();
+      const filterEl = document.getElementById("adminMonthFilterInput");
+      if (filterEl && filterEl.value !== m) filterEl.value = m;
+      const badge = document.getElementById("activeMonthBadge");
+      if (badge) badge.textContent = `الشهر: ${m}`;
+    }
+
+    window.onAdminMonthChange = function () {
+      const val = document.getElementById("adminMonthFilterInput").value;
+      state.selectedMonth = val || currentMonthKey();
+      renderAll();
+    };
+
+    window.resetAdminMonthToCurrent = function () {
+      state.selectedMonth = currentMonthKey();
+      renderAll();
+    };
+
     function renderAll() {
+      syncMonthInputsUI();
       renderProductsTable();
       renderPurchasesAndExpenses();
       renderInvoicesTable();
@@ -889,7 +927,7 @@
         lockCard.style.display = "none";
         ws.style.display = "block";
         document.getElementById("activeManagerBadge").textContent = `تم التحقق: ${state.activeManagerName}`;
-        renderStats();
+        renderAll();
       } else {
         lockCard.style.display = "block";
         ws.style.display = "none";
@@ -1550,7 +1588,8 @@
       const supplier = (document.getElementById("purchSupplierInput").value || "").trim();
       const amount = Number(document.getElementById("purchAmountInput").value) || 0;
       if (!supplier || amount <= 0) return;
-      await addDoc(collection(db, COL.purchases), { supplier, amount, monthKey: currentMonthKey(), createdAt: new Date().toISOString() });
+      const mKey = getActiveMonth();
+      await addDoc(collection(db, COL.purchases), { supplier, amount, monthKey: mKey, createdAt: new Date().toISOString() });
       document.getElementById("purchSupplierInput").value = ""; document.getElementById("purchAmountInput").value = "";
       await loadAllData();
     };
@@ -1560,23 +1599,31 @@
       const title = (document.getElementById("expTitleInput").value || "").trim();
       const amount = Number(document.getElementById("expAmountInput").value) || 0;
       if (!title || amount <= 0) return;
-      await addDoc(collection(db, COL.expenses), { title, amount, monthKey: currentMonthKey(), createdAt: new Date().toISOString() });
+      const mKey = getActiveMonth();
+      await addDoc(collection(db, COL.expenses), { title, amount, monthKey: mKey, createdAt: new Date().toISOString() });
       document.getElementById("expTitleInput").value = ""; document.getElementById("expAmountInput").value = "";
       await loadAllData();
     };
     window.deleteExpense = async function (id) { await deleteDoc(doc(db, COL.expenses, id)); await loadAllData(); };
 
     function renderPurchasesAndExpenses() {
-      document.getElementById("purchasesTableBody").innerHTML = state.purchases.map(p => `
+      const mKey = getActiveMonth();
+      const monthPurchases = state.purchases.filter(p => extractMonthKey(p) === mKey);
+      const monthExpenses = state.expenses.filter(e => extractMonthKey(e) === mKey);
+
+      document.getElementById("purchasesTableBody").innerHTML = monthPurchases.map(p => `
         <tr><td>${p.supplier}</td><td>${fmt(p.amount)}</td><td><button type="button" class="btn btn-danger" onclick="window.deletePurchase('${p.id}')">×</button></td></tr>
-      `).join("") || `<tr><td colspan="3" style="text-align:center; color:var(--muted);">لا توجد مشتريات.</td></tr>`;
-      document.getElementById("expensesTableBody").innerHTML = state.expenses.map(e => `
+      `).join("") || `<tr><td colspan="3" style="text-align:center; color:var(--muted);">لا توجد مشتريات في شهر ${mKey}.</td></tr>`;
+      document.getElementById("expensesTableBody").innerHTML = monthExpenses.map(e => `
         <tr><td>${e.title}</td><td>${fmt(e.amount)}</td><td><button type="button" class="btn btn-danger" onclick="window.deleteExpense('${e.id}')">×</button></td></tr>
-      `).join("") || `<tr><td colspan="3" style="text-align:center; color:var(--muted);">لا توجد مصاريف.</td></tr>`;
+      `).join("") || `<tr><td colspan="3" style="text-align:center; color:var(--muted);">لا توجد مصاريف في شهر ${mKey}.</td></tr>`;
     }
 
     function renderInvoicesTable() {
-      document.getElementById("invoicesTableBody").innerHTML = state.invoices.map(inv => {
+      const mKey = getActiveMonth();
+      const monthInvoices = state.invoices.filter(inv => extractMonthKey(inv) === mKey);
+
+      document.getElementById("invoicesTableBody").innerHTML = monthInvoices.map(inv => {
         const isRet = inv.type === "return" || inv.status === "returned";
         const itemsText = (inv.items || []).map(i => `${i.name} (${i.qty})`).join("، ");
         return `
@@ -1590,7 +1637,7 @@
             <td><button type="button" class="btn btn-soft" onclick="window.printSingleInvoiceBySeq(${inv.seq})">🖨️</button></td>
           </tr>
         `;
-      }).join("") || `<tr><td colspan="7" style="text-align:center; color:var(--muted);">لا توجد فواتير.</td></tr>`;
+      }).join("") || `<tr><td colspan="7" style="text-align:center; color:var(--muted);">لا توجد فواتير أو مرتجعات في شهر ${mKey}.</td></tr>`;
     }
 
     window.addManager = async function () {
@@ -1615,19 +1662,26 @@
     }
 
     function renderAuditLogs() {
-      document.getElementById("auditLogsTableBody").innerHTML = state.auditLogs.slice(0, 80).map(l => `
+      const mKey = getActiveMonth();
+      const monthLogs = state.auditLogs.filter(l => extractMonthKey(l) === mKey);
+
+      document.getElementById("auditLogsTableBody").innerHTML = monthLogs.slice(0, 80).map(l => `
         <tr><td>${(l.createdAt || "").slice(0, 16).replace("T", " ")}</td><td>${l.managerName}</td><td><span class="badge-info">${l.action}</span></td><td>${l.details || "-"}</td></tr>
-      `).join("") || `<tr><td colspan="4" style="text-align:center; color:var(--muted);">لا توجد سجلات بعد.</td></tr>`;
+      `).join("") || `<tr><td colspan="4" style="text-align:center; color:var(--muted);">لا توجد سجلات في شهر ${mKey}.</td></tr>`;
     }
 
     function renderStats() {
-      const mKey = currentMonthKey(), tKey = todayKey();
-      const mSalesList = state.invoices.filter(i => i.monthKey === mKey && i.type !== "return" && i.status !== "returned");
+      const mKey = getActiveMonth(), tKey = todayKey();
+      const mSalesList = state.invoices.filter(i => extractMonthKey(i) === mKey && i.type !== "return" && i.status !== "returned");
+      const mReturnsList = state.invoices.filter(i => extractMonthKey(i) === mKey && (i.type === "return" || i.status === "returned"));
+      const mPurchasesList = state.purchases.filter(p => extractMonthKey(p) === mKey);
+      const mExpensesList = state.expenses.filter(e => extractMonthKey(e) === mKey);
+
       const mSales = mSalesList.reduce((s, i) => s + (Number(i.total) || 0), 0);
       const mQty = mSalesList.reduce((s, i) => s + (i.items || []).reduce((q, x) => q + (Number(x.qty) || 0), 0), 0);
-      const pTot = state.purchases.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-      const eTot = state.expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
-      const rTot = state.invoices.filter(i => i.type === "return" || i.status === "returned").reduce((s, i) => s + (Number(i.total) || 0), 0);
+      const pTot = mPurchasesList.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      const eTot = mExpensesList.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const rTot = mReturnsList.reduce((s, i) => s + (Number(i.total) || 0), 0);
       const cogs = mSalesList.reduce((s, i) => s + (i.items || []).reduce((c, x) => c + (Number(x.cost) || 0) * (Number(x.qty) || 0), 0), 0);
 
       document.getElementById("statMonthSales").textContent = fmt(mSales);
@@ -1645,10 +1699,12 @@
     }
 
     window.exportInvoicesCSV = function () {
-      const rows = [["Seq", "Type", "Date", "Total", "Cash", "Electronic", "Manager"]];
-      state.invoices.forEach(i => rows.push([i.seq, i.type || "sale", i.createdAt, i.total, i.cashAmount, i.electronicAmount, i.authorizedBy || i.discountAuthorizedBy || ""]));
+      const mKey = getActiveMonth();
+      const list = state.invoices.filter(i => extractMonthKey(i) === mKey);
+      const rows = [["Seq", "Type", "Month", "Date", "Total", "Cash", "Electronic", "Manager"]];
+      list.forEach(i => rows.push([i.seq, i.type || "sale", extractMonthKey(i), i.createdAt, i.total, i.cashAmount, i.electronicAmount, i.authorizedBy || i.discountAuthorizedBy || ""]));
       const blob = new Blob(["\ufeff" + rows.map(r => r.join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `alsokhni-vision-invoices-${todayKey()}.csv`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `alsokhni-vision-invoices-${mKey}.csv`; a.click();
     };
 
     window.exportBackupJSON = function () {
@@ -1671,15 +1727,17 @@
     };
 
     window.printMonthlyStatement = function () {
-      const mVal = document.getElementById("monthlyStatementInput").value || currentMonthKey();
-      const list = state.invoices.filter(i => i.monthKey === mVal && i.type !== "return" && i.status !== "returned");
-      const sum = list.reduce((s, i) => s + (Number(i.total) || 0), 0);
+      const mVal = getActiveMonth();
+      const salesList = state.invoices.filter(i => extractMonthKey(i) === mVal && i.type !== "return" && i.status !== "returned");
+      const returnsList = state.invoices.filter(i => extractMonthKey(i) === mVal && (i.type === "return" || i.status === "returned"));
+      const salesSum = salesList.reduce((s, i) => s + (Number(i.total) || 0), 0);
+      const returnsSum = returnsList.reduce((s, i) => s + (Number(i.total) || 0), 0);
       document.getElementById("printSheet").innerHTML = `
         <h2>AlSokhni.Vision — كشف حساب شهري (${mVal})</h2>
-        <p>عدد الفواتير: ${list.length} | الإجمالي: ${fmt(sum)}</p>
+        <p>فواتير المبيعات: ${salesList.length} (بقيمة ${fmt(salesSum)}) | فواتير المرتجع: ${returnsList.length} (بقيمة ${fmt(returnsSum)})</p>
         <table border="1" cellspacing="0" cellpadding="6" style="width:100%; border-collapse:collapse;">
-          <thead><tr><th>#</th><th>التاريخ</th><th>نقداً</th><th>إلكتروني</th><th>الصافي</th></tr></thead>
-          <tbody>${list.map(i => `<tr><td>#${i.seq}</td><td>${(i.createdAt || "").slice(0, 10)}</td><td>${fmt(i.cashAmount)}</td><td>${fmt(i.electronicAmount)}</td><td>${fmt(i.total)}</td></tr>`).join("")}</tbody>
+          <thead><tr><th>#</th><th>النوع</th><th>التاريخ</th><th>نقداً</th><th>إلكتروني</th><th>الصافي</th></tr></thead>
+          <tbody>${[...salesList, ...returnsList].map(i => `<tr><td>#${i.seq}</td><td>${i.type === "return" || i.status === "returned" ? "مرتجع" : "مبيعات"}</td><td>${(i.createdAt || "").slice(0, 10)}</td><td>${fmt(i.cashAmount)}</td><td>${fmt(i.electronicAmount)}</td><td>${fmt(i.total)}</td></tr>`).join("")}</tbody>
         </table>
       `;
       window.print();
@@ -1779,7 +1837,7 @@
       }
     };
 
-    document.getElementById("monthlyStatementInput").value = currentMonthKey();
+    syncMonthInputsUI();
     renderCartAndSummary();
     loadAllData();
   </script>
